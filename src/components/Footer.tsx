@@ -15,8 +15,10 @@ export function Footer() {
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-amber-400 via-orange-500 to-rose-600">
                 <Gauge className="h-4 w-4 text-white" strokeWidth={2.4} />
               </span>
-              <span className="text-base font-black tracking-tight text-white">
-                DiecastPrice<span className="text-amber-400">Check</span>.com
+              <span className="whitespace-nowrap text-base font-black tracking-tight">
+                <span className="text-white">Diecast</span>
+                <span className="text-amber-400">PriceCheck</span>
+                <span className="text-slate-400">.com</span>
               </span>
             </Link>
             <p className="mt-3 max-w-xs text-sm leading-relaxed text-slate-400">

@@ -25,9 +25,10 @@ export function Header() {
             <Gauge className="h-5 w-5 text-white" strokeWidth={2.4} />
           </span>
           <div className="flex flex-col leading-none">
-            <span className="text-sm font-black tracking-tight text-white sm:text-base">
-              DiecastPrice<span className="text-amber-400">Check</span>
-              <span className="hidden text-slate-400 sm:inline">.com</span>
+            <span className="whitespace-nowrap text-sm font-black tracking-tight sm:text-base">
+              <span className="text-white">Diecast</span>
+              <span className="text-amber-400">PriceCheck</span>
+              <span className="text-slate-400">.com</span>
             </span>
             <span className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
               1:64 Collector Index

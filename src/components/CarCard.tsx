@@ -45,7 +45,7 @@ export function CarCard({ car }: CarCardProps) {
         </Link>
 
         <p className="mt-1 line-clamp-1 text-xs text-slate-500">
-          {car.color} • {car.subSeries}
+          {car.subSeries} • {car.wheelType}
         </p>
 
         {/* Pricing row */}
