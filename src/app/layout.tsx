@@ -1,0 +1,78 @@
+import type { Metadata, Viewport } from 'next';
+import { GarageProvider } from '@/lib/garage';
+import { Header } from '@/components/Header';
+import { Footer } from '@/components/Footer';
+import { SITE_NAME, SITE_URL } from '@/lib/cars';
+import './globals.css';
+
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: 'DiecastPriceCheck.com — Live 1:64 Hot Wheels STH, RLC & Chase Price Guide',
+    template: '%s',
+  },
+  description:
+    'Instant mobile-first price check and valuation guide for 1:64 Hot Wheels Super Treasure Hunts (STH), Red Line Club (RLC) exclusives, and Car Culture Chase models. Check Loose, Carded & Protector Grade values in 3 seconds.',
+  keywords: [
+    'Hot Wheels price guide',
+    'STH price guide',
+    'Super Treasure Hunt values',
+    'RLC price guide',
+    'Car Culture Chase 0/5 value',
+    '1:64 diecast valuation',
+    'Hot Wheels collector app',
+  ],
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-snippet': -1,
+      'max-image-preview': 'large',
+      'max-video-preview': -1,
+    },
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'en_US',
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    title: 'DiecastPriceCheck.com — 1:64 Hot Wheels STH, RLC & Chase Price Guide',
+    description:
+      'Instant aisle-ready valuations for Super Treasure Hunts, RLC Exclusives, and Car Culture Chase models. Compare live eBay listings & track your garage portfolio.',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'DiecastPriceCheck.com — 1:64 Diecast Price Guide',
+    description:
+      'Check Loose, Mint Carded & Protector Grade values for Hot Wheels STH, RLC & Car Culture Chase cars in seconds.',
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: '#090d16',
+  width: 'device-width',
+  initialScale: 1,
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="en">
+      <body className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+        <GarageProvider>
+          <Header />
+          <main className="flex-1">{children}</main>
+          <Footer />
+        </GarageProvider>
+      </body>
+    </html>
+  );
+}

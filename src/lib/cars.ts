@@ -1,0 +1,107 @@
+import carsData from '@/data/cars.json';
+import type { CarModel, CarSeries } from '@/types/car';
+
+export const SITE_URL = 'https://diecastpricecheck.com';
+export const SITE_NAME = 'DiecastPriceCheck.com';
+export const SUPPORT_EMAIL = 'support@diecastpricecheck.com';
+
+export const COMPLIANCE_DISCLAIMER =
+  'DiecastPriceCheck.com is an independent collector price guide and comparison tool. Not affiliated with or endorsed by Mattel, Inc., Hot Wheels, or any diecast manufacturer. As an Amazon Associate and eBay Partner Network affiliate, we earn from qualifying purchases at no extra cost to you.';
+
+const ALL_CARS: CarModel[] = carsData as CarModel[];
+
+export function getAllCars(): CarModel[] {
+  return ALL_CARS;
+}
+
+export function getCarBySlug(slug: string): CarModel | undefined {
+  return ALL_CARS.find((car) => car.slug === slug);
+}
+
+export function getCarById(id: string): CarModel | undefined {
+  return ALL_CARS.find((car) => car.id === id);
+}
+
+export function getSthCars(): CarModel[] {
+  return ALL_CARS.filter((car) => car.series === 'STH').sort((a, b) => {
+    if (b.year !== a.year) return b.year - a.year;
+    return b.estimatedCardedPrice - a.estimatedCardedPrice;
+  });
+}
+
+export function getRelatedCars(car: CarModel, limit = 6): CarModel[] {
+  const scored = ALL_CARS.filter((c) => c.id !== car.id).map((candidate) => {
+    let score = 0;
+    if (candidate.brand === car.brand) score += 5;
+    if (candidate.series === car.series) score += 3;
+    if (candidate.year === car.year) score += 2;
+    if (Math.abs(candidate.estimatedCardedPrice - car.estimatedCardedPrice) <= 45) {
+      score += 1;
+    }
+    return { candidate, score };
+  });
+
+  return scored
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        b.candidate.estimatedCardedPrice - a.candidate.estimatedCardedPrice
+    )
+    .slice(0, limit)
+    .map((item) => item.candidate);
+}
+
+export function getProtectorGradePrice(car: CarModel): number {
+  return Math.round(car.estimatedCardedPrice * 1.15);
+}
+
+export function formatUSD(amount: number): string {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
+export function formatTrend(trend: number): string {
+  const sign = trend > 0 ? '+' : '';
+  return `${sign}${trend.toFixed(1)}%`;
+}
+
+export function getSeriesFullName(series: CarSeries): string {
+  switch (series) {
+    case 'STH':
+      return 'Super Treasure Hunt';
+    case 'RLC':
+      return 'Red Line Club Exclusive';
+    case 'Car Culture':
+      return 'Car Culture / Premium';
+  }
+}
+
+export function getSeriesBadgeShort(series: CarSeries): string {
+  switch (series) {
+    case 'STH':
+      return 'STH Super';
+    case 'RLC':
+      return 'RLC';
+    case 'Car Culture':
+      return 'Premium';
+  }
+}
+
+export function getCarSeoTitle(car: CarModel): string {
+  const seriesLabel =
+    car.series === 'STH'
+      ? 'Super Treasure Hunt'
+      : car.series === 'RLC'
+        ? 'RLC Exclusive'
+        : car.subSeries;
+  return `${car.year} Hot Wheels ${seriesLabel} ${car.modelName} Price Guide & Value | DiecastPriceCheck`;
+}
+
+export function getCarSeoDescription(car: CarModel): string {
+  const seriesLabel = getSeriesFullName(car.series);
+  const protectorPrice = getProtectorGradePrice(car);
+  return `Check live 2026 market values for the ${car.year} Hot Wheels ${seriesLabel} ${car.modelName} (${car.toyNumber}, Case ${car.caseLetter}). Loose: ${formatUSD(car.estimatedLoosePrice)}, Carded: ${formatUSD(car.estimatedCardedPrice)}, Protector Grade: ${formatUSD(protectorPrice)}. Compare active eBay listings & authentication tips.`;
+}
