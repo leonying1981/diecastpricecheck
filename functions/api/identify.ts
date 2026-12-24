@@ -240,9 +240,20 @@ async function callGeminiGenerate(
   apiKey: string,
   model: string,
   mimeType: string,
-  rawBase64: string
+  rawBase64: string,
+  disableThinking: boolean
 ): Promise<Response> {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const generationConfig: Record<string, unknown> = {
+    temperature: 0.2,
+    maxOutputTokens: 2048,
+    responseMimeType: 'application/json',
+    responseSchema: RESPONSE_SCHEMA,
+  };
+  if (disableThinking) {
+    generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  }
+
   return fetch(endpoint, {
     method: 'POST',
     headers: {
@@ -268,11 +279,7 @@ async function callGeminiGenerate(
           ],
         },
       ],
-      generationConfig: {
-        temperature: 0.2,
-        responseMimeType: 'application/json',
-        responseSchema: RESPONSE_SCHEMA,
-      },
+      generationConfig,
     }),
   });
 }
@@ -453,8 +460,20 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
       apiKey,
       modelUsed,
       mimeType,
-      rawBase64
+      rawBase64,
+      true
     );
+
+    // Retry without thinkingConfig if the model rejects thinkingBudget: 0
+    if (geminiRes.status === 400) {
+      geminiRes = await callGeminiGenerate(
+        apiKey,
+        modelUsed,
+        mimeType,
+        rawBase64,
+        false
+      );
+    }
 
     // Automatically discover an active Flash vision model if the default/configured model returns 404
     if (geminiRes.status === 404) {
@@ -465,8 +484,18 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
           apiKey,
           modelUsed,
           mimeType,
-          rawBase64
+          rawBase64,
+          true
         );
+        if (geminiRes.status === 400) {
+          geminiRes = await callGeminiGenerate(
+            apiKey,
+            modelUsed,
+            mimeType,
+            rawBase64,
+            false
+          );
+        }
       }
     }
 
@@ -476,40 +505,74 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
         return jsonResponse(
           {
             error:
-              'AI vision service is temporarily busy. Please wait a moment and try again.',
+              'AI vision service is temporarily busy (rate limit). Please wait a moment and try again.',
+            stage: 'gemini_rate_limit',
           },
-          503,
+          429,
           origin
         );
       }
+      // Return HTTP 422 instead of 502 so Cloudflare proxy preserves JSON error body
       return jsonResponse(
         {
-          error: `AI vision request failed (status ${errStatus}, model ${modelUsed}). Please try again.`,
+          error: `AI vision request failed (upstream ${errStatus}, model ${modelUsed}). Please try again.`,
+          stage: 'gemini_http_error',
         },
-        502,
+        422,
         origin
       );
     }
 
     const data = (await geminiRes.json()) as {
       candidates?: Array<{
-        content?: { parts?: Array<{ text?: string }> };
+        finishReason?: string;
+        content?: { parts?: Array<{ text?: string; thought?: boolean }> };
       }>;
     };
 
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!text) {
+    const candidate = data.candidates?.[0];
+    const textParts = (candidate?.content?.parts || [])
+      .filter(
+        (part) =>
+          !part.thought &&
+          typeof part.text === 'string' &&
+          part.text.trim().length > 0
+      )
+      .map((part) => part.text!.trim());
+
+    const rawText = textParts[textParts.length - 1] || '';
+    if (!rawText) {
+      const reason = candidate?.finishReason || 'empty';
       return jsonResponse(
         {
-          error:
-            'Could not read a valid response for this photo. Please try a clearer, well-lit angle.',
+          error: `Could not read a valid response for this photo (${reason}). Please try a clearer, well-lit angle.`,
+          stage: 'gemini_empty_response',
         },
-        502,
+        422,
         origin
       );
     }
 
-    const parsed = JSON.parse(text) as Record<string, unknown>;
+    const cleanedJson = rawText
+      .replace(/^```(?:json)?\s*/i, '')
+      .replace(/\s*```$/i, '')
+      .trim();
+
+    let parsed: Record<string, unknown>;
+    try {
+      parsed = JSON.parse(cleanedJson) as Record<string, unknown>;
+    } catch {
+      const reason = candidate?.finishReason || 'parse_error';
+      return jsonResponse(
+        {
+          error: `AI returned an unreadable format (${reason}). Please try taking the photo slightly closer.`,
+          stage: 'gemini_json_parse',
+        },
+        422,
+        origin
+      );
+    }
+
     const remainingDailyScans = await incrementDailyQuota(
       request,
       quota.count,
@@ -528,10 +591,14 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
       200,
       origin
     );
-  } catch {
+  } catch (err) {
+    const errName = err instanceof Error ? err.name : 'unknown_error';
     return jsonResponse(
-      { error: 'Unable to complete photo analysis right now. Please try again.' },
-      502,
+      {
+        error: `Unable to complete photo analysis right now (${errName}). Please try again.`,
+        stage: 'identify_exception',
+      },
+      422,
       origin
     );
   }

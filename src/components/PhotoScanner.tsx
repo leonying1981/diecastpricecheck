@@ -133,7 +133,7 @@ export function PhotoScanner({ catalog, compact = false }: PhotoScannerProps) {
         widgetIdRef.current = null;
       }
     };
-  }, [renderTurnstile, status]);
+  }, [renderTurnstile]);
 
   const matchInfo = useMemo(() => {
     if (!result || !result.isDiecast) return null;
@@ -159,7 +159,7 @@ export function PhotoScanner({ catalog, compact = false }: PhotoScannerProps) {
 
   async function processFile(file: File | undefined | null) {
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
+    if (file.type && !file.type.startsWith('image/')) {
       setErrorMsg('Please select a valid image file (JPEG, PNG, or WebP).');
       setStatus('error');
       return;
@@ -179,7 +179,7 @@ export function PhotoScanner({ catalog, compact = false }: PhotoScannerProps) {
     setStatus('compressing');
 
     try {
-      const compressed = await compressImageToBase64(file, 1024, 0.82);
+      const compressed = await compressImageToBase64(file, 800, 0.76);
       setPreviewUrl(compressed.previewDataUrl);
       setStatus('analyzing');
 
@@ -201,7 +201,7 @@ export function PhotoScanner({ catalog, compact = false }: PhotoScannerProps) {
       if (!res.ok || !data.result) {
         throw new Error(
           data.error ||
-            'Unable to identify this photo right now. Please try a clearer shot.'
+            `Unable to identify this photo right now (HTTP ${res.status}). Please try a clearer shot.`
         );
       }
 
@@ -279,79 +279,77 @@ export function PhotoScanner({ catalog, compact = false }: PhotoScannerProps) {
         onChange={(e) => void processFile(e.target.files?.[0])}
       />
 
-      {/* Upload / Idle State */}
-      {status === 'idle' ? (
-        <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            setIsDragging(true);
-          }}
-          onDragLeave={() => setIsDragging(false)}
-          onDrop={handleDrop}
-          className={`rounded-2xl border-2 border-dashed p-6 text-center transition-all sm:p-8 ${
-            isDragging
-              ? 'border-amber-400 bg-amber-50'
-              : 'border-slate-300 bg-slate-50 hover:border-slate-400'
-          }`}
-        >
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-950 text-amber-400 shadow-md">
-            <Camera className="h-7 w-7" />
-          </div>
-          <h3 className="mt-4 text-lg font-black text-slate-950 sm:text-xl">
-            Snap a Hot Wheels Card or Loose Car
-          </h3>
-          <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-600 sm:text-sm">
-            <strong>Tip:</strong> Frame the front of the blister card or the
-            5-character <strong>Toy #</strong> at the top of the card back (e.g.{' '}
-            <code className="rounded bg-slate-200 px-1 py-0.5 font-mono text-[11px]">
-              HKL09
-            </code>
-            ) for best accuracy.
-          </p>
-
-          <div className="mt-5 flex flex-col justify-center gap-2.5 sm:flex-row">
-            <button
-              type="button"
-              disabled={Boolean(TURNSTILE_SITE_KEY && !turnstileToken)}
-              onClick={() => cameraInputRef.current?.click()}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 py-3 text-sm font-black text-slate-950 shadow-sm transition-colors hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-55"
-            >
-              <Camera className="h-4 w-4" />
-              Take Photo (Camera)
-            </button>
-            <button
-              type="button"
-              disabled={Boolean(TURNSTILE_SITE_KEY && !turnstileToken)}
-              onClick={() => uploadInputRef.current?.click()}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-55"
-            >
-              <Upload className="h-4 w-4" />
-              Upload Image
-            </button>
-          </div>
-
-          {TURNSTILE_SITE_KEY ? (
-            <div className="mt-4 flex flex-col items-center gap-1">
-              <div ref={turnstileContainerRef} />
-              {!turnstileToken && !turnstileReady ? (
-                <p className="text-[11px] font-medium text-slate-500">
-                  Verifying browser...
-                </p>
-              ) : !turnstileToken ? (
-                <p className="text-[11px] font-medium text-slate-500">
-                  Complete quick verification above to scan.
-                </p>
-              ) : null}
-            </div>
-          ) : null}
-
-          <p className="mt-4 flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-500">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-            Compressed on your device, analyzed in memory, never stored.
-            {remainingScans !== null ? ` • ${remainingScans} scans left today` : ''}
-          </p>
+      {/* Upload / Idle State (kept mounted with CSS so Turnstile widget resets cleanly) */}
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setIsDragging(true);
+        }}
+        onDragLeave={() => setIsDragging(false)}
+        onDrop={handleDrop}
+        className={`${status === 'idle' ? 'block' : 'hidden'} rounded-2xl border-2 border-dashed p-6 text-center transition-all sm:p-8 ${
+          isDragging
+            ? 'border-amber-400 bg-amber-50'
+            : 'border-slate-300 bg-slate-50 hover:border-slate-400'
+        }`}
+      >
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-950 text-amber-400 shadow-md">
+          <Camera className="h-7 w-7" />
         </div>
-      ) : null}
+        <h3 className="mt-4 text-lg font-black text-slate-950 sm:text-xl">
+          Snap a Hot Wheels Card or Loose Car
+        </h3>
+        <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-600 sm:text-sm">
+          <strong>Tip:</strong> Frame the front of the blister card or the
+          5-character <strong>Toy #</strong> at the top of the card back (e.g.{' '}
+          <code className="rounded bg-slate-200 px-1 py-0.5 font-mono text-[11px]">
+            HKL09
+          </code>
+          ) for best accuracy.
+        </p>
+
+        <div className="mt-5 flex flex-col justify-center gap-2.5 sm:flex-row">
+          <button
+            type="button"
+            disabled={Boolean(TURNSTILE_SITE_KEY && !turnstileToken)}
+            onClick={() => cameraInputRef.current?.click()}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 py-3 text-sm font-black text-slate-950 shadow-sm transition-colors hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-55"
+          >
+            <Camera className="h-4 w-4" />
+            Take Photo (Camera)
+          </button>
+          <button
+            type="button"
+            disabled={Boolean(TURNSTILE_SITE_KEY && !turnstileToken)}
+            onClick={() => uploadInputRef.current?.click()}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-55"
+          >
+            <Upload className="h-4 w-4" />
+            Upload Image
+          </button>
+        </div>
+
+        {TURNSTILE_SITE_KEY ? (
+          <div className="mt-4 flex flex-col items-center gap-1">
+            <div ref={turnstileContainerRef} />
+            {!turnstileToken && !turnstileReady ? (
+              <p className="text-[11px] font-medium text-slate-500">
+                Verifying browser...
+              </p>
+            ) : !turnstileToken ? (
+              <p className="text-[11px] font-medium text-slate-500">
+                Complete quick verification above to scan.
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        <p className="mt-4 flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-500">
+          <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+          Compressed on your device, analyzed in memory, never stored.
+          {remainingScans !== null ? ` • ${remainingScans} scans left today` : ''}
+        </p>
+      </div>
 
       {/* Loading State */}
       {status === 'compressing' || status === 'analyzing' ? (

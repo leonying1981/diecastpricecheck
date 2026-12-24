@@ -7,8 +7,8 @@ export interface CompressedImage {
 
 export function compressImageToBase64(
   file: File,
-  maxDim = 1024,
-  quality = 0.82
+  maxDim = 800,
+  quality = 0.76
 ): Promise<CompressedImage> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
