@@ -17,74 +17,92 @@ export function Header() {
   const isGarage = pathname?.startsWith('/my-garage');
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-motorsport-950/95 text-white backdrop-blur-md">
+    <header className="sticky top-0 z-40 overflow-x-clip border-b border-white/10 bg-motorsport-950/95 text-white backdrop-blur-md">
       <div className="h-1 w-full bg-gradient-to-r from-amber-500 via-rose-500 to-sky-500" />
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+
+      {/* Row 1: Brand Logo + Desktop Nav (md+) / Mobile Garage Button (<md) */}
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6 sm:py-3 lg:px-8">
         <Link
           href="/"
-          className="group flex shrink-0 items-center gap-2.5 focus:outline-none"
+          className="group flex min-w-0 shrink items-center gap-2 focus:outline-none sm:gap-2.5"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-amber-400 via-orange-500 to-rose-600 shadow-lg shadow-orange-500/20 ring-1 ring-white/20 transition-transform group-hover:scale-105">
-            <Gauge className="h-5 w-5 text-white" strokeWidth={2.4} />
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-amber-400 via-orange-500 to-rose-600 shadow-lg shadow-orange-500/20 ring-1 ring-white/20 transition-transform group-hover:scale-105 sm:h-9 sm:w-9">
+            <Gauge className="h-4 w-4 text-white sm:h-5 sm:w-5" strokeWidth={2.4} />
           </span>
-          <div className="flex flex-col leading-none">
+          <div className="flex min-w-0 flex-col leading-none">
             <span className="whitespace-nowrap text-sm font-black tracking-tight sm:text-base">
               <span className="text-white">Diecast</span>
               <span className="text-amber-400">PriceCheck</span>
               <span className="text-slate-400">.com</span>
             </span>
-            <span className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+            <span className="mt-0.5 hidden text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400 sm:block">
               1:64 Collector Index
             </span>
           </div>
         </Link>
 
+        {/* Mobile Garage Shortcut (< md) */}
+        <Link
+          href="/my-garage"
+          className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors md:hidden ${
+            isGarage
+              ? 'bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/40'
+              : 'bg-white/10 text-white hover:bg-white/20'
+          }`}
+        >
+          <Warehouse className="h-3.5 w-3.5" />
+          <span>Garage</span>
+          <span className="tabular-nums inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-black leading-none text-slate-950">
+            {hydrated ? totalCount : 0}
+          </span>
+        </Link>
+
+        {/* Tablet & Desktop Single-Row Navigation (md+) */}
         <nav
           aria-label="Primary navigation"
-          className="flex items-center gap-1 sm:gap-2"
+          className="hidden items-center gap-1 md:flex lg:gap-2"
         >
           <Link
             href="/"
-            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors sm:px-3.5 sm:text-sm ${
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors lg:px-3.5 lg:text-sm ${
               isHome
                 ? 'bg-white/15 text-white'
                 : 'text-slate-300 hover:bg-white/10 hover:text-white'
             }`}
           >
-            <Gauge className="hidden h-4 w-4 sm:inline" />
-            <span>Price Guide</span>
+            <Gauge className="h-4 w-4" />
+            <span className="hidden lg:inline">Price Guide</span>
+            <span className="lg:hidden">Guide</span>
           </Link>
 
           <Link
             href="/scan"
-            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors sm:px-3.5 sm:text-sm ${
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors lg:px-3.5 lg:text-sm ${
               isScan
                 ? 'bg-amber-400/20 text-amber-300 ring-1 ring-amber-400/40'
                 : 'text-slate-300 hover:bg-white/10 hover:text-amber-300'
             }`}
           >
-            <Camera className="h-3.5 w-3.5 text-amber-400 sm:h-4 sm:w-4" />
-            <span className="hidden sm:inline">Photo Scan</span>
-            <span className="sm:hidden">Scan</span>
+            <Camera className="h-4 w-4 text-amber-400" />
+            <span className="hidden lg:inline">Photo Scan</span>
+            <span className="lg:hidden">Scan</span>
           </Link>
 
           <Link
             href="/sth-price-guide"
-            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors sm:px-3 sm:text-sm ${
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors lg:px-3 lg:text-sm ${
               isSth
                 ? 'bg-amber-500/20 text-amber-300 ring-1 ring-amber-400/40'
                 : 'text-slate-300 hover:bg-white/10 hover:text-amber-300'
             }`}
           >
-            <Flame className="h-3.5 w-3.5 text-amber-400 sm:h-4 sm:w-4" />
-            <span className="hidden lg:inline">STH</span>
-            <span className="hidden sm:inline lg:hidden">STH Guide</span>
-            <span className="sm:hidden">STH</span>
+            <Flame className="h-4 w-4 text-amber-400" />
+            <span>STH</span>
           </Link>
 
           <Link
             href="/rlc-price-guide"
-            className={`hidden items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors lg:inline-flex ${
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors lg:px-3 lg:text-sm ${
               isRlc
                 ? 'bg-rose-500/20 text-rose-300 ring-1 ring-rose-400/40'
                 : 'text-slate-300 hover:bg-white/10 hover:text-rose-300'
@@ -96,7 +114,7 @@ export function Header() {
 
           <Link
             href="/car-culture-chase-price-guide"
-            className={`hidden items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors lg:inline-flex ${
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors lg:px-3 lg:text-sm ${
               isChase
                 ? 'bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/40'
                 : 'text-slate-300 hover:bg-white/10 hover:text-sky-300'
@@ -108,21 +126,87 @@ export function Header() {
 
           <Link
             href="/my-garage"
-            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors sm:px-3.5 sm:text-sm ${
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors lg:px-3.5 lg:text-sm ${
               isGarage
                 ? 'bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/40'
                 : 'bg-white/10 text-white hover:bg-white/20'
             }`}
           >
-            <Warehouse className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            <span className="hidden sm:inline">My Garage</span>
-            <span className="sm:hidden">Garage</span>
+            <Warehouse className="h-4 w-4" />
+            <span className="hidden lg:inline">My Garage</span>
+            <span className="lg:hidden">Garage</span>
             <span className="tabular-nums inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-black leading-none text-slate-950">
               {hydrated ? totalCount : 0}
             </span>
           </Link>
         </nav>
       </div>
+
+      {/* Row 2: Mobile Scrollable Quick Nav Strip (< md) */}
+      <nav
+        aria-label="Mobile quick navigation"
+        className="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-t border-white/10 px-3 py-2 sm:px-6 md:hidden"
+      >
+        <Link
+          href="/"
+          className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+            isHome
+              ? 'bg-white/15 text-white'
+              : 'text-slate-300 hover:bg-white/10 hover:text-white'
+          }`}
+        >
+          <Gauge className="h-3.5 w-3.5" />
+          <span>Price Guide</span>
+        </Link>
+
+        <Link
+          href="/scan"
+          className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+            isScan
+              ? 'bg-amber-400/20 text-amber-300 ring-1 ring-amber-400/40'
+              : 'text-slate-300 hover:bg-white/10 hover:text-amber-300'
+          }`}
+        >
+          <Camera className="h-3.5 w-3.5 text-amber-400" />
+          <span>Photo Scan</span>
+        </Link>
+
+        <Link
+          href="/sth-price-guide"
+          className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+            isSth
+              ? 'bg-amber-500/20 text-amber-300 ring-1 ring-amber-400/40'
+              : 'text-slate-300 hover:bg-white/10 hover:text-amber-300'
+          }`}
+        >
+          <Flame className="h-3.5 w-3.5 text-amber-400" />
+          <span>STH</span>
+        </Link>
+
+        <Link
+          href="/rlc-price-guide"
+          className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+            isRlc
+              ? 'bg-rose-500/20 text-rose-300 ring-1 ring-rose-400/40'
+              : 'text-slate-300 hover:bg-white/10 hover:text-rose-300'
+          }`}
+        >
+          <Crown className="h-3.5 w-3.5 text-rose-400" />
+          <span>RLC</span>
+        </Link>
+
+        <Link
+          href="/car-culture-chase-price-guide"
+          className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+            isChase
+              ? 'bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/40'
+              : 'text-slate-300 hover:bg-white/10 hover:text-sky-300'
+          }`}
+        >
+          <Sparkles className="h-3.5 w-3.5 text-sky-400" />
+          <span>Chase</span>
+        </Link>
+      </nav>
     </header>
   );
 }

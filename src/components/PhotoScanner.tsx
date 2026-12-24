@@ -491,7 +491,7 @@ export function PhotoScanner({ catalog, compact = false }: PhotoScannerProps) {
                 ) : null}
               </div>
 
-              {/* Track A: Matched in Our 72-Car Index */}
+              {/* Track A: Matched in Our Index */}
               {exactMatch ? (
                 <div className="overflow-hidden rounded-2xl border-2 border-emerald-500/40 bg-white shadow-sm">
                   <div className="flex items-center justify-between bg-emerald-600 px-4 py-2 text-xs font-black uppercase tracking-wider text-white">
@@ -563,8 +563,9 @@ export function PhotoScanner({ catalog, compact = false }: PhotoScannerProps) {
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-slate-500">
-                    This casting isn&rsquo;t in our curated 72-car grail index
-                    yet. Verify live values with eBay Sold Comps below.
+                    This casting isn&rsquo;t in our curated {catalog.length}-car
+                    grail index yet. Verify live values with eBay Sold Comps
+                    below.
                   </p>
 
                   <div className="mt-3 grid grid-cols-2 gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3 text-center">

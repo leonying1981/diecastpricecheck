@@ -77,7 +77,7 @@ export default function ScanPage() {
               Photos are compressed locally on your phone, processed in memory
               only, and never saved.{' '}
               <Link href="/" className="font-bold text-sky-700 hover:underline">
-                Browse all 72 indexed models
+                Browse all {catalog.length} indexed models
               </Link>
               .
             </p>

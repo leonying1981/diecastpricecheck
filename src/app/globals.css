@@ -28,3 +28,12 @@
   background-image: repeating-conic-gradient(#0f172a 0% 25%, #f8fafc 0% 50%);
   background-size: 12px 12px;
 }
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

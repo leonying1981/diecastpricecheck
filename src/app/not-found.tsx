@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { ArrowLeft, Flame, Gauge } from 'lucide-react';
+import { getAllCars } from '@/lib/cars';
 
 export default function NotFound() {
+  const totalCars = getAllCars().length;
   return (
     <div className="mx-auto flex min-h-[60vh] max-w-2xl flex-col items-center justify-center px-4 py-16 text-center">
       <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-900 text-amber-400 shadow-lg">
@@ -15,8 +17,8 @@ export default function NotFound() {
       </h1>
       <p className="mt-3 text-sm text-slate-600 sm:text-base">
         The page you requested doesn&rsquo;t exist. Head back to the main index
-        to search all 72 indexed Hot Wheels STH, RLC, and Car Culture Chase
-        models.
+        to search all {totalCars} indexed Hot Wheels STH, RLC, and Car Culture
+        Chase models.
       </p>
       <div className="mt-7 flex flex-wrap justify-center gap-3">
         <Link
