@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Camera, Flame, Gauge, Warehouse } from 'lucide-react';
+import { Camera, Crown, Flame, Gauge, Sparkles, Warehouse } from 'lucide-react';
 import { useGarage } from '@/lib/garage';
 
 export function Header() {
@@ -12,6 +12,8 @@ export function Header() {
   const isHome = pathname === '/';
   const isScan = pathname?.startsWith('/scan');
   const isSth = pathname?.startsWith('/sth-price-guide');
+  const isRlc = pathname?.startsWith('/rlc-price-guide');
+  const isChase = pathname?.startsWith('/car-culture-chase-price-guide');
   const isGarage = pathname?.startsWith('/my-garage');
 
   return (
@@ -68,15 +70,40 @@ export function Header() {
 
           <Link
             href="/sth-price-guide"
-            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors sm:px-3.5 sm:text-sm ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors sm:px-3 sm:text-sm ${
               isSth
                 ? 'bg-amber-500/20 text-amber-300 ring-1 ring-amber-400/40'
                 : 'text-slate-300 hover:bg-white/10 hover:text-amber-300'
             }`}
           >
             <Flame className="h-3.5 w-3.5 text-amber-400 sm:h-4 sm:w-4" />
-            <span className="hidden sm:inline">STH Guide</span>
+            <span className="hidden lg:inline">STH</span>
+            <span className="hidden sm:inline lg:hidden">STH Guide</span>
             <span className="sm:hidden">STH</span>
+          </Link>
+
+          <Link
+            href="/rlc-price-guide"
+            className={`hidden items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors lg:inline-flex ${
+              isRlc
+                ? 'bg-rose-500/20 text-rose-300 ring-1 ring-rose-400/40'
+                : 'text-slate-300 hover:bg-white/10 hover:text-rose-300'
+            }`}
+          >
+            <Crown className="h-4 w-4 text-rose-400" />
+            <span>RLC</span>
+          </Link>
+
+          <Link
+            href="/car-culture-chase-price-guide"
+            className={`hidden items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors lg:inline-flex ${
+              isChase
+                ? 'bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/40'
+                : 'text-slate-300 hover:bg-white/10 hover:text-sky-300'
+            }`}
+          >
+            <Sparkles className="h-4 w-4 text-sky-400" />
+            <span>Chase</span>
           </Link>
 
           <Link

@@ -1,11 +1,12 @@
 import type { MetadataRoute } from 'next';
-import { getAllCars, SITE_URL } from '@/lib/cars';
+import { getAllBrands, getAllCars, SITE_URL } from '@/lib/cars';
 
 export const dynamic = 'force-static';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const lastModified = new Date('2026-12-23');
+  const lastModified = new Date('2026-12-24');
   const cars = getAllCars();
+  const brands = getAllBrands();
 
   const staticRoutes: MetadataRoute.Sitemap = [
     {
@@ -25,6 +26,24 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified,
       changeFrequency: 'daily',
       priority: 0.95,
+    },
+    {
+      url: `${SITE_URL}/rlc-price-guide`,
+      lastModified,
+      changeFrequency: 'daily',
+      priority: 0.92,
+    },
+    {
+      url: `${SITE_URL}/car-culture-chase-price-guide`,
+      lastModified,
+      changeFrequency: 'daily',
+      priority: 0.92,
+    },
+    {
+      url: `${SITE_URL}/collector-gear`,
+      lastModified,
+      changeFrequency: 'weekly',
+      priority: 0.85,
     },
     {
       url: `${SITE_URL}/my-garage`,
@@ -58,6 +77,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
   ];
 
+  const brandRoutes: MetadataRoute.Sitemap = brands.map((b) => ({
+    url: `${SITE_URL}/brands/${b.slug}`,
+    lastModified,
+    changeFrequency: 'weekly',
+    priority: b.count >= 5 ? 0.85 : 0.75,
+  }));
+
   const carRoutes: MetadataRoute.Sitemap = cars.map((car) => ({
     url: `${SITE_URL}/cars/${car.slug}`,
     lastModified,
@@ -65,5 +91,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: car.rarityTier === 'Grail' ? 0.9 : 0.8,
   }));
 
-  return [...staticRoutes, ...carRoutes];
+  return [...staticRoutes, ...brandRoutes, ...carRoutes];
 }

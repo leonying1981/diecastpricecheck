@@ -2,20 +2,22 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
   CheckCircle2,
+  Crown,
   Flame,
   HelpCircle,
   SearchCheck,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
 } from 'lucide-react';
-import { getAllCars, SITE_URL } from '@/lib/cars';
+import { getAllBrands, getAllCars, SITE_URL } from '@/lib/cars';
 import { PriceGuideClient } from '@/components/PriceGuideClient';
 
 export const metadata: Metadata = {
   title:
     'DiecastPriceCheck.com — Hot Wheels STH, RLC & Car Culture Chase Price Guide (2020–2026)',
   description:
-    'Free mobile-first price check tool for 1:64 Hot Wheels collectors. Search 72+ Super Treasure Hunts (STH), Red Line Club (RLC) exclusives, and Car Culture Chase 0/5 models for instant Loose, Carded & Protector Grade values.',
+    'Free mobile-first price check tool for 1:64 Hot Wheels collectors. Search 96+ Super Treasure Hunts (STH), Red Line Club (RLC) exclusives, and Car Culture Chase 0/5 models for instant Loose, Carded & Protector Grade values.',
   alternates: {
     canonical: '/',
   },
@@ -52,6 +54,7 @@ const FAQS = [
 
 export default function HomePage() {
   const cars = getAllCars();
+  const topBrands = getAllBrands().slice(0, 8);
 
   const websiteJsonLd = {
     '@context': 'https://schema.org',
@@ -92,6 +95,68 @@ export default function HomePage() {
       />
 
       <PriceGuideClient cars={cars} />
+
+      {/* Browse by Guide & Marque */}
+      <section className="mx-auto mt-6 max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Link
+              href="/rlc-price-guide"
+              className="group flex items-center gap-3 rounded-xl border border-rose-200 bg-rose-50/70 p-4 transition-colors hover:bg-rose-100/70"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-rose-600 text-white">
+                <Crown className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-black text-slate-950">RLC Price Guide</p>
+                <p className="text-xs text-slate-600">Red Line Club exclusives</p>
+              </div>
+            </Link>
+
+            <Link
+              href="/car-culture-chase-price-guide"
+              className="group flex items-center gap-3 rounded-xl border border-sky-200 bg-sky-50/70 p-4 transition-colors hover:bg-sky-100/70"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-sky-600 text-white">
+                <Sparkles className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-black text-slate-950">Car Culture &amp; Chase</p>
+                <p className="text-xs text-slate-600">0/5 Chases &amp; Boulevard</p>
+              </div>
+            </Link>
+
+            <Link
+              href="/collector-gear"
+              className="group flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 transition-colors hover:bg-emerald-100/70"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
+                <ShieldCheck className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-black text-slate-950">Protectors &amp; Cases</p>
+                <p className="text-xs text-slate-600">UV clamshells &amp; displays</p>
+              </div>
+            </Link>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
+            <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              Browse Marques:
+            </span>
+            {topBrands.map((b) => (
+              <Link
+                key={b.slug}
+                href={`/brands/${b.slug}`}
+                className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-bold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-200/70"
+              >
+                {b.brand}{' '}
+                <span className="tabular-nums text-slate-400">({b.count})</span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* Collector Identification Guide (SEO Editorial Section) */}
       <section className="mx-auto mt-10 max-w-7xl px-4 sm:px-6 lg:px-8">

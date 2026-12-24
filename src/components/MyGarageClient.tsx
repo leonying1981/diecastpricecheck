@@ -3,10 +3,13 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
+  Check,
   Download,
+  ImageDown,
   Minus,
   Plus,
   Search,
+  Share2,
   Trash2,
   Trophy,
   Warehouse,
@@ -14,6 +17,10 @@ import {
 import type { CarModel } from '@/types/car';
 import { formatUSD } from '@/lib/cars';
 import { useGarage } from '@/lib/garage';
+import {
+  buildGarageShareText,
+  downloadGarageShareCardPng,
+} from '@/lib/garageShareCard';
 
 interface MyGarageClientProps {
   allCars: CarModel[];
@@ -33,6 +40,7 @@ export function MyGarageClient({ allCars }: MyGarageClientProps) {
   } = useGarage();
 
   const [quickQuery, setQuickQuery] = useState('');
+  const [shareCopied, setShareCopied] = useState(false);
 
   const carsById = useMemo(
     () => new Map(allCars.map((car) => [car.id, car])),
@@ -100,6 +108,64 @@ export function MyGarageClient({ allCars }: MyGarageClientProps) {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={ownedRows.length === 0}
+                onClick={async () => {
+                  const text = buildGarageShareText(
+                    ownedRows.map((r) => ({
+                      car: r.car,
+                      condition: r.entry.condition,
+                      quantity: r.entry.quantity,
+                      unitValue: r.unitValue,
+                      subtotal: r.subtotal,
+                    })),
+                    totalCount,
+                    portfolioValue
+                  );
+                  try {
+                    await navigator.clipboard.writeText(text);
+                    setShareCopied(true);
+                    setTimeout(() => setShareCopied(false), 2000);
+                  } catch {
+                    // Ignore clipboard failure
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {shareCopied ? (
+                  <>
+                    <Check className="h-4 w-4 text-emerald-400" />
+                    Copied!
+                  </>
+                ) : (
+                  <>
+                    <Share2 className="h-4 w-4" />
+                    Copy Share Text
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                disabled={ownedRows.length === 0}
+                onClick={() =>
+                  downloadGarageShareCardPng(
+                    ownedRows.map((r) => ({
+                      car: r.car,
+                      condition: r.entry.condition,
+                      quantity: r.entry.quantity,
+                      unitValue: r.unitValue,
+                      subtotal: r.subtotal,
+                    })),
+                    totalCount,
+                    portfolioValue
+                  )
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/40 bg-sky-500/20 px-4 py-2.5 text-sm font-bold text-sky-200 transition-colors hover:bg-sky-500/30 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ImageDown className="h-4 w-4" />
+                Share Card (PNG)
+              </button>
               <button
                 type="button"
                 disabled={ownedRows.length === 0}

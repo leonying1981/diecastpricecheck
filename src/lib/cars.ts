@@ -10,6 +10,14 @@ export const COMPLIANCE_DISCLAIMER =
 
 const ALL_CARS: CarModel[] = carsData as CarModel[];
 
+export interface BrandSummary {
+  brand: string;
+  slug: string;
+  count: number;
+  totalCardedValue: number;
+  topCar: CarModel;
+}
+
 export function getAllCars(): CarModel[] {
   return ALL_CARS;
 }
@@ -27,6 +35,69 @@ export function getSthCars(): CarModel[] {
     if (b.year !== a.year) return b.year - a.year;
     return b.estimatedCardedPrice - a.estimatedCardedPrice;
   });
+}
+
+export function getRlcCars(): CarModel[] {
+  return ALL_CARS.filter((car) => car.series === 'RLC').sort((a, b) => {
+    if (b.year !== a.year) return b.year - a.year;
+    return b.estimatedCardedPrice - a.estimatedCardedPrice;
+  });
+}
+
+export function getCarCultureCars(): CarModel[] {
+  return ALL_CARS.filter((car) => car.series === 'Car Culture').sort((a, b) => {
+    if (b.year !== a.year) return b.year - a.year;
+    return b.estimatedCardedPrice - a.estimatedCardedPrice;
+  });
+}
+
+export function brandToSlug(brand: string): string {
+  return brand
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+export function getAllBrands(): BrandSummary[] {
+  const map = new Map<string, CarModel[]>();
+  for (const car of ALL_CARS) {
+    const existing = map.get(car.brand) ?? [];
+    existing.push(car);
+    map.set(car.brand, existing);
+  }
+
+  return Array.from(map.entries())
+    .map(([brand, cars]) => {
+      const sorted = [...cars].sort(
+        (a, b) => b.estimatedCardedPrice - a.estimatedCardedPrice
+      );
+      return {
+        brand,
+        slug: brandToSlug(brand),
+        count: cars.length,
+        totalCardedValue: cars.reduce(
+          (sum, c) => sum + c.estimatedCardedPrice,
+          0
+        ),
+        topCar: sorted[0],
+      };
+    })
+    .sort(
+      (a, b) =>
+        b.count - a.count || b.totalCardedValue - a.totalCardedValue
+    );
+}
+
+export function getCarsByBrandSlug(slug: string): {
+  brand: string;
+  cars: CarModel[];
+} | null {
+  const match = getAllBrands().find((b) => b.slug === slug);
+  if (!match) return null;
+  const cars = ALL_CARS.filter((c) => c.brand === match.brand).sort(
+    (a, b) => b.estimatedCardedPrice - a.estimatedCardedPrice
+  );
+  return { brand: match.brand, cars };
 }
 
 export function getRelatedCars(car: CarModel, limit = 6): CarModel[] {

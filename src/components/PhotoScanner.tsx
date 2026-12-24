@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Script from 'next/script';
 import Link from 'next/link';
 import {
   AlertTriangle,
@@ -37,6 +38,33 @@ interface PhotoScannerProps {
   compact?: boolean;
 }
 
+type TurnstileWidgetId = string;
+type TurnstileApi = {
+  render: (
+    container: HTMLElement,
+    options: {
+      sitekey: string;
+      action: string;
+      theme?: 'light' | 'dark' | 'auto';
+      callback: (token: string) => void;
+      'expired-callback'?: () => void;
+      'error-callback'?: () => void;
+    }
+  ) => TurnstileWidgetId;
+  reset: (widgetId: TurnstileWidgetId) => void;
+  remove?: (widgetId: TurnstileWidgetId) => void;
+};
+
+declare global {
+  interface Window {
+    turnstile?: TurnstileApi;
+  }
+}
+
+const TURNSTILE_SITE_KEY = (
+  process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || ''
+).trim();
+
 const DEFAULT_STH_CHECKS = [
   'Check for soft rubber Real Riders tires instead of hard plastic wheels',
   'Look closely for a tiny "TH" logo printed on the body paint',
@@ -54,6 +82,58 @@ export function PhotoScanner({ catalog, compact = false }: PhotoScannerProps) {
   const [result, setResult] = useState<IdentifyResult | null>(null);
   const [checkedItems, setCheckedItems] = useState<Record<number, boolean>>({});
   const [remainingScans, setRemainingScans] = useState<number | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string>('');
+  const [turnstileReady, setTurnstileReady] = useState<boolean>(
+    !TURNSTILE_SITE_KEY
+  );
+  const turnstileContainerRef = useRef<HTMLDivElement | null>(null);
+  const widgetIdRef = useRef<TurnstileWidgetId | null>(null);
+
+  const renderTurnstile = useCallback(() => {
+    if (
+      !TURNSTILE_SITE_KEY ||
+      !turnstileContainerRef.current ||
+      widgetIdRef.current !== null ||
+      typeof window === 'undefined' ||
+      !window.turnstile
+    ) {
+      return;
+    }
+    widgetIdRef.current = window.turnstile.render(
+      turnstileContainerRef.current,
+      {
+        sitekey: TURNSTILE_SITE_KEY,
+        action: 'photo_scan',
+        theme: 'light',
+        callback: (token: string) => {
+          setTurnstileToken(token);
+          setTurnstileReady(true);
+        },
+        'expired-callback': () => {
+          setTurnstileToken('');
+        },
+        'error-callback': () => {
+          setTurnstileToken('');
+          setTurnstileReady(false);
+        },
+      }
+    );
+  }, []);
+
+  useEffect(() => {
+    if (!TURNSTILE_SITE_KEY) return;
+    renderTurnstile();
+    return () => {
+      if (widgetIdRef.current !== null && window.turnstile?.remove) {
+        try {
+          window.turnstile.remove(widgetIdRef.current);
+        } catch {
+          // Ignore unmount cleanup errors
+        }
+        widgetIdRef.current = null;
+      }
+    };
+  }, [renderTurnstile, status]);
 
   const matchInfo = useMemo(() => {
     if (!result || !result.isDiecast) return null;
@@ -85,6 +165,14 @@ export function PhotoScanner({ catalog, compact = false }: PhotoScannerProps) {
       return;
     }
 
+    if (TURNSTILE_SITE_KEY && !turnstileToken) {
+      setErrorMsg(
+        'Please wait a moment for the security check to complete, then try again.'
+      );
+      setStatus('error');
+      return;
+    }
+
     setErrorMsg(null);
     setResult(null);
     setCheckedItems({});
@@ -101,6 +189,7 @@ export function PhotoScanner({ catalog, compact = false }: PhotoScannerProps) {
         body: JSON.stringify({
           imageBase64: compressed.imageBase64,
           mimeType: compressed.mimeType,
+          ...(TURNSTILE_SITE_KEY ? { turnstileToken } : {}),
         }),
       });
 
@@ -129,6 +218,15 @@ export function PhotoScanner({ catalog, compact = false }: PhotoScannerProps) {
           : 'Something went wrong while analyzing the photo.'
       );
       setStatus('error');
+    } finally {
+      if (widgetIdRef.current !== null && window.turnstile) {
+        try {
+          window.turnstile.reset(widgetIdRef.current);
+        } catch {
+          // Ignore reset errors
+        }
+        setTurnstileToken('');
+      }
     }
   }
 
@@ -156,6 +254,14 @@ export function PhotoScanner({ catalog, compact = false }: PhotoScannerProps) {
 
   return (
     <div className={compact ? 'space-y-4' : 'space-y-6'}>
+      {TURNSTILE_SITE_KEY ? (
+        <Script
+          src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+          strategy="afterInteractive"
+          onReady={renderTurnstile}
+        />
+      ) : null}
+
       {/* Hidden inputs for camera & gallery */}
       <input
         ref={cameraInputRef}
@@ -206,21 +312,38 @@ export function PhotoScanner({ catalog, compact = false }: PhotoScannerProps) {
           <div className="mt-5 flex flex-col justify-center gap-2.5 sm:flex-row">
             <button
               type="button"
+              disabled={Boolean(TURNSTILE_SITE_KEY && !turnstileToken)}
               onClick={() => cameraInputRef.current?.click()}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 py-3 text-sm font-black text-slate-950 shadow-sm transition-colors hover:bg-amber-300"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 py-3 text-sm font-black text-slate-950 shadow-sm transition-colors hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-55"
             >
               <Camera className="h-4 w-4" />
               Take Photo (Camera)
             </button>
             <button
               type="button"
+              disabled={Boolean(TURNSTILE_SITE_KEY && !turnstileToken)}
               onClick={() => uploadInputRef.current?.click()}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-slate-800"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-55"
             >
               <Upload className="h-4 w-4" />
               Upload Image
             </button>
           </div>
+
+          {TURNSTILE_SITE_KEY ? (
+            <div className="mt-4 flex flex-col items-center gap-1">
+              <div ref={turnstileContainerRef} />
+              {!turnstileToken && !turnstileReady ? (
+                <p className="text-[11px] font-medium text-slate-500">
+                  Verifying browser...
+                </p>
+              ) : !turnstileToken ? (
+                <p className="text-[11px] font-medium text-slate-500">
+                  Complete quick verification above to scan.
+                </p>
+              ) : null}
+            </div>
+          ) : null}
 
           <p className="mt-4 flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-500">
             <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />

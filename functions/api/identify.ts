@@ -2,6 +2,8 @@ interface Env {
   GEMINI_API_KEY?: string;
   GEMINI_MODEL?: string;
   DAILY_SCAN_LIMIT?: string;
+  TURNSTILE_SECRET?: string;
+  TURNSTILE_HOSTNAMES?: string;
 }
 
 interface PagesContext {
@@ -308,14 +310,98 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     );
   }
 
-  let payload: { imageBase64?: unknown; mimeType?: unknown };
+  let payload: {
+    imageBase64?: unknown;
+    mimeType?: unknown;
+    turnstileToken?: unknown;
+  };
   try {
     payload = (await request.json()) as {
       imageBase64?: unknown;
       mimeType?: unknown;
+      turnstileToken?: unknown;
     };
   } catch {
     return jsonResponse({ error: 'Invalid JSON request body.' }, 400, origin);
+  }
+
+  // Canonical server-side Cloudflare Turnstile verification (when configured)
+  const turnstileSecret = (env.TURNSTILE_SECRET || '').trim();
+  if (turnstileSecret) {
+    const token =
+      typeof payload.turnstileToken === 'string'
+        ? payload.turnstileToken.trim()
+        : '';
+    const allowedHosts = new Set(
+      (env.TURNSTILE_HOSTNAMES || '')
+        .split(',')
+        .map((h) => h.trim().toLowerCase())
+        .filter(Boolean)
+    );
+
+    if (!token || token.length > 2048 || allowedHosts.size === 0) {
+      return jsonResponse(
+        { error: 'Security verification failed. Please retry the scan.' },
+        403,
+        origin
+      );
+    }
+
+    const remoteip = request.headers.get('CF-Connecting-IP') || '';
+    try {
+      const formBody = new URLSearchParams({
+        secret: turnstileSecret,
+        response: token,
+      });
+      if (remoteip) formBody.set('remoteip', remoteip);
+
+      const verifyRes = await fetch(
+        'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          signal: AbortSignal.timeout(10_000),
+          body: formBody,
+        }
+      );
+
+      if (!verifyRes.ok) {
+        return jsonResponse(
+          { error: 'Security verification unavailable. Please try again.' },
+          403,
+          origin
+        );
+      }
+
+      const verify = (await verifyRes.json()) as {
+        success?: boolean;
+        action?: string;
+        hostname?: string;
+      };
+      const verifiedHost = (verify.hostname || '').toLowerCase();
+      const hostAllowed =
+        allowedHosts.has(verifiedHost) ||
+        (allowedHosts.has('diecastpricecheck.pages.dev') &&
+          /^[a-z0-9-]+\.diecastpricecheck\.pages\.dev$/.test(verifiedHost));
+
+      if (
+        verify.success !== true ||
+        verify.action !== 'photo_scan' ||
+        !hostAllowed
+      ) {
+        return jsonResponse(
+          { error: 'Security verification failed. Please retry the scan.' },
+          403,
+          origin
+        );
+      }
+    } catch {
+      return jsonResponse(
+        { error: 'Security verification failed. Please retry the scan.' },
+        403,
+        origin
+      );
+    }
   }
 
   const rawBase64 =

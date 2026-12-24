@@ -12,6 +12,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import {
+  brandToSlug,
   formatUSD,
   getAllCars,
   getCarBySlug,
@@ -256,7 +257,16 @@ export default async function CarDetailPage({
                       {label}
                     </dt>
                     <dd className="mt-1 text-sm font-bold text-slate-900">
-                      {value}
+                      {label === 'Brand / Marque' ? (
+                        <Link
+                          href={`/brands/${brandToSlug(car.brand)}`}
+                          className="text-sky-700 hover:underline"
+                        >
+                          {value} Price Guide →
+                        </Link>
+                      ) : (
+                        value
+                      )}
                     </dd>
                   </div>
                 ))}

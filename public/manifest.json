@@ -1,0 +1,49 @@
+{
+  "name": "DiecastPriceCheck.com — 1:64 Diecast Price Guide",
+  "short_name": "DiecastPrice",
+  "description": "Instant mobile price guide, AI photo scanner, and portfolio calculator for Hot Wheels STH, RLC & Car Culture Chase collectors.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090d16",
+  "theme_color": "#090d16",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "AI Photo Scan",
+      "short_name": "Scan",
+      "url": "/scan",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "STH Price Guide",
+      "short_name": "STH Guide",
+      "url": "/sth-price-guide",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "My Garage",
+      "short_name": "Garage",
+      "url": "/my-garage",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

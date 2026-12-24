@@ -69,6 +69,30 @@ export function Footer() {
               </li>
               <li>
                 <Link
+                  href="/rlc-price-guide"
+                  className="text-slate-300 transition-colors hover:text-rose-300"
+                >
+                  Red Line Club (RLC) Price Guide
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/car-culture-chase-price-guide"
+                  className="text-slate-300 transition-colors hover:text-sky-300"
+                >
+                  Car Culture &amp; 0/5 Chase Guide
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/collector-gear"
+                  className="text-slate-300 transition-colors hover:text-emerald-300"
+                >
+                  Protectors &amp; Display Cases
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/my-garage"
                   className="text-slate-300 transition-colors hover:text-sky-300"
                 >
@@ -76,6 +100,23 @@ export function Footer() {
                 </Link>
               </li>
             </ul>
+            <p className="mt-4 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              Top Marques
+            </p>
+            <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+              <Link href="/brands/porsche" className="text-slate-400 hover:text-white">
+                Porsche
+              </Link>
+              <Link href="/brands/nissan" className="text-slate-400 hover:text-white">
+                Nissan
+              </Link>
+              <Link href="/brands/ferrari" className="text-slate-400 hover:text-white">
+                Ferrari
+              </Link>
+              <Link href="/brands/lamborghini" className="text-slate-400 hover:text-white">
+                Lamborghini
+              </Link>
+            </div>
           </div>
 
           {/* Legal & Compliance Column */}
