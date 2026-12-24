@@ -38,6 +38,25 @@ export function buildGarageShareText(
   return lines.join('\n');
 }
 
+function truncateToWidth(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number
+): string {
+  if (maxWidth <= 0) return '…';
+  if (ctx.measureText(text).width <= maxWidth) return text;
+
+  const ellipsis = '…';
+  let trimmed = text;
+  while (
+    trimmed.length > 0 &&
+    ctx.measureText(trimmed + ellipsis).width > maxWidth
+  ) {
+    trimmed = trimmed.slice(0, -1);
+  }
+  return trimmed.trimEnd() + ellipsis;
+}
+
 export function downloadGarageShareCardPng(
   rows: GarageSummaryRow[],
   totalCount: number,
@@ -136,14 +155,32 @@ export function downloadGarageShareCardPng(
     ctx.arc(92, y + 23, 9, 0, Math.PI * 2);
     ctx.fill();
 
+    const priceText = formatUSD(row.unitValue);
     ctx.font = '800 22px system-ui, -apple-system, sans-serif';
-    ctx.fillStyle = '#f8fafc';
-    const label = `${row.car.year} ${row.car.modelName}  (${row.car.series} • ${row.condition.toUpperCase()})`;
-    ctx.fillText(label.slice(0, 56), 116, y + 31);
+    const priceWidth = ctx.measureText(priceText).width;
 
+    const suffix = `  (${row.car.series} • ${row.condition.toUpperCase()})`;
+    ctx.font = '600 18px system-ui, -apple-system, sans-serif';
+    const suffixWidth = ctx.measureText(suffix).width;
+
+    const maxRowRight = 1112 - priceWidth - 28;
+    ctx.font = '800 22px system-ui, -apple-system, sans-serif';
+    const maxTitleWidth = maxRowRight - 116 - suffixWidth;
+    const rawTitle = `${row.car.year} ${row.car.modelName}`;
+    const displayTitle = truncateToWidth(ctx, rawTitle, maxTitleWidth);
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillText(displayTitle, 116, y + 31);
+    const titleWidth = ctx.measureText(displayTitle).width;
+
+    ctx.font = '600 18px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText(suffix, 116 + titleWidth, y + 30);
+
+    ctx.font = '800 22px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'right';
     ctx.fillStyle = '#fbbf24';
-    ctx.fillText(formatUSD(row.unitValue), 1112, y + 31);
+    ctx.fillText(priceText, 1112, y + 31);
     ctx.textAlign = 'left';
   });
 
