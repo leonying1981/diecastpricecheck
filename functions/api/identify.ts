@@ -9,8 +9,16 @@ interface PagesContext {
   env: Env;
 }
 
+interface GeminiModelEntry {
+  name?: string;
+  supportedGenerationMethods?: string[];
+}
+
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_BASE64_LENGTH = 2_000_000; // ~1.5 MB binary
+const DEFAULT_MODEL = 'gemini-flash-latest';
+
+let cachedModel: string | null = null;
 
 const RESPONSE_SCHEMA = {
   type: 'OBJECT',
@@ -124,35 +132,45 @@ function jsonResponse(
   });
 }
 
-async function checkAndIncrementDailyQuota(
+function getQuotaKey(request: Request): Request {
+  const ip =
+    request.headers.get('CF-Connecting-IP') ||
+    request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
+    'unknown';
+  const dayKey = new Date().toISOString().slice(0, 10);
+  return new Request(
+    `https://rate-limit.diecastpricecheck.internal/v1/${encodeURIComponent(ip)}/${dayKey}`
+  );
+}
+
+async function checkDailyQuota(
   request: Request,
   limit: number
-): Promise<{ allowed: boolean; remaining: number }> {
+): Promise<{ allowed: boolean; count: number; remaining: number }> {
   try {
-    const ip =
-      request.headers.get('CF-Connecting-IP') ||
-      request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
-      'unknown';
-    const dayKey = new Date().toISOString().slice(0, 10);
     const cache = (caches as unknown as { default: Cache }).default;
-    const keyReq = new Request(
-      `https://rate-limit.diecastpricecheck.internal/v1/${encodeURIComponent(ip)}/${dayKey}`
-    );
+    const existing = await cache.match(getQuotaKey(request));
+    const count = existing ? Number.parseInt(await existing.text(), 10) || 0 : 0;
+    return {
+      allowed: count < limit,
+      count,
+      remaining: Math.max(0, limit - count),
+    };
+  } catch {
+    return { allowed: true, count: 0, remaining: limit };
+  }
+}
 
-    const existing = await cache.match(keyReq);
-    let count = 0;
-    if (existing) {
-      const text = await existing.text();
-      count = Number.parseInt(text, 10) || 0;
-    }
-
-    if (count >= limit) {
-      return { allowed: false, remaining: 0 };
-    }
-
-    const nextCount = count + 1;
+async function incrementDailyQuota(
+  request: Request,
+  currentCount: number,
+  limit: number
+): Promise<number> {
+  const nextCount = currentCount + 1;
+  try {
+    const cache = (caches as unknown as { default: Cache }).default;
     await cache.put(
-      keyReq,
+      getQuotaKey(request),
       new Response(String(nextCount), {
         headers: {
           'Content-Type': 'text/plain',
@@ -160,11 +178,101 @@ async function checkAndIncrementDailyQuota(
         },
       })
     );
-    return { allowed: true, remaining: Math.max(0, limit - nextCount) };
   } catch {
-    // Do not block legitimate users if edge cache is unavailable
-    return { allowed: true, remaining: limit };
+    // Non-fatal if edge cache is unavailable
   }
+  return Math.max(0, limit - nextCount);
+}
+
+function scoreModelName(fullName: string): number {
+  const lower = fullName.toLowerCase();
+  let score = 0;
+  const verMatch = lower.match(/gemini-(\d+)(?:\.(\d+))?/);
+  if (verMatch) {
+    const major = Number.parseInt(verMatch[1], 10);
+    const minor = verMatch[2] ? Number.parseInt(verMatch[2], 10) : 0;
+    score += major * 100 + minor * 10;
+  }
+  if (!lower.includes('lite')) score += 5;
+  if (!lower.includes('preview')) score += 3;
+  if (lower.includes('flash-latest')) score += 50;
+  return score;
+}
+
+async function discoverFlashModel(apiKey: string): Promise<string | null> {
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as { models?: GeminiModelEntry[] };
+    const candidates = (data.models || []).filter((m) => {
+      const name = m.name || '';
+      if (!/^models\/gemini-[^/]*flash/i.test(name)) return false;
+      if (/(tts|audio|image|embedding|live|exp|thinking|robotics)/i.test(name)) {
+        return false;
+      }
+      return Array.isArray(m.supportedGenerationMethods)
+        ? m.supportedGenerationMethods.includes('generateContent')
+        : false;
+    });
+
+    if (candidates.length === 0) return null;
+    candidates.sort(
+      (a, b) => scoreModelName(b.name || '') - scoreModelName(a.name || '')
+    );
+    const best = candidates[0].name?.replace(/^models\//, '') || null;
+    if (best) cachedModel = best;
+    return best;
+  } catch {
+    return null;
+  }
+}
+
+function resolveInitialModel(configuredModel: string): string {
+  if (configuredModel) return configuredModel;
+  return cachedModel || DEFAULT_MODEL;
+}
+
+async function callGeminiGenerate(
+  apiKey: string,
+  model: string,
+  mimeType: string,
+  rawBase64: string
+): Promise<Response> {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  return fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      systemInstruction: {
+        parts: [{ text: SYSTEM_PROMPT }],
+      },
+      contents: [
+        {
+          role: 'user',
+          parts: [
+            {
+              text: 'Identify this 1:64 diecast car or blister card, inspect for STH/RLC/0/5 Chase indicators, estimate North American USD loose & carded values, and provide verification checks plus eBay/Amazon search queries.',
+            },
+            {
+              inlineData: {
+                mimeType,
+                data: rawBase64,
+              },
+            },
+          ],
+        },
+      ],
+      generationConfig: {
+        temperature: 0.2,
+        responseMimeType: 'application/json',
+        responseSchema: RESPONSE_SCHEMA,
+      },
+    }),
+  });
 }
 
 export async function onRequestOptions(
@@ -239,7 +347,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     1,
     Number.parseInt(env.DAILY_SCAN_LIMIT || '15', 10) || 15
   );
-  const quota = await checkAndIncrementDailyQuota(request, dailyLimit);
+  const quota = await checkDailyQuota(request, dailyLimit);
   if (!quota.allowed) {
     return jsonResponse(
       {
@@ -251,42 +359,30 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     );
   }
 
-  const model = (env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const configuredModel = (env.GEMINI_MODEL || '').trim();
+  let modelUsed = resolveInitialModel(configuredModel);
 
   try {
-    const geminiRes = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [{ text: SYSTEM_PROMPT }],
-        },
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              {
-                text: 'Identify this 1:64 diecast car or blister card, inspect for STH/RLC/0/5 Chase indicators, estimate North American USD loose & carded values, and provide verification checks plus eBay/Amazon search queries.',
-              },
-              {
-                inlineData: {
-                  mimeType,
-                  data: rawBase64,
-                },
-              },
-            ],
-          },
-        ],
-        generationConfig: {
-          temperature: 0.2,
-          responseMimeType: 'application/json',
-          responseSchema: RESPONSE_SCHEMA,
-        },
-      }),
-    });
+    let geminiRes = await callGeminiGenerate(
+      apiKey,
+      modelUsed,
+      mimeType,
+      rawBase64
+    );
+
+    // Automatically discover an active Flash vision model if the default/configured model returns 404
+    if (geminiRes.status === 404) {
+      const discovered = await discoverFlashModel(apiKey);
+      if (discovered && discovered !== modelUsed) {
+        modelUsed = discovered;
+        geminiRes = await callGeminiGenerate(
+          apiKey,
+          modelUsed,
+          mimeType,
+          rawBase64
+        );
+      }
+    }
 
     if (!geminiRes.ok) {
       const errStatus = geminiRes.status;
@@ -302,7 +398,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
       }
       return jsonResponse(
         {
-          error: `AI vision request failed (status ${errStatus}). Please try again.`,
+          error: `AI vision request failed (status ${errStatus}, model ${modelUsed}). Please try again.`,
         },
         502,
         origin
@@ -328,13 +424,20 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     }
 
     const parsed = JSON.parse(text) as Record<string, unknown>;
+    const remainingDailyScans = await incrementDailyQuota(
+      request,
+      quota.count,
+      dailyLimit
+    );
+
     return jsonResponse(
       {
         result: {
           ...parsed,
-          remainingDailyScans: quota.remaining,
+          remainingDailyScans,
         },
-        remainingDailyScans: quota.remaining,
+        modelUsed,
+        remainingDailyScans,
       },
       200,
       origin
