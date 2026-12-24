@@ -1,6 +1,6 @@
 export interface CompressedImage {
   imageBase64: string;
-  mimeType: 'image/jpeg';
+  mimeType: 'image/jpeg' | 'image/png';
   previewDataUrl: string;
   byteSize: number;
 }
@@ -44,9 +44,24 @@ export function compressImageToBase64(
         const imageBase64 =
           commaIndex >= 0 ? previewDataUrl.slice(commaIndex + 1) : previewDataUrl;
 
+        if (!imageBase64 || imageBase64.length < 64) {
+          reject(
+            new Error(
+              'Unable to process this photo on your browser. Please try another photo.'
+            )
+          );
+          return;
+        }
+
+        const mimeType: 'image/jpeg' | 'image/png' = previewDataUrl.startsWith(
+          'data:image/png;'
+        )
+          ? 'image/png'
+          : 'image/jpeg';
+
         resolve({
           imageBase64,
-          mimeType: 'image/jpeg',
+          mimeType,
           previewDataUrl,
           byteSize: Math.round((imageBase64.length * 3) / 4),
         });

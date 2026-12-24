@@ -1,9 +1,14 @@
+interface FetcherBinding {
+  fetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+}
+
 interface Env {
   GEMINI_API_KEY?: string;
   GEMINI_MODEL?: string;
   DAILY_SCAN_LIMIT?: string;
   TURNSTILE_SECRET?: string;
   TURNSTILE_HOSTNAMES?: string;
+  GEMINI_RELAY?: FetcherBinding;
 }
 
 interface PagesContext {
@@ -201,11 +206,45 @@ function scoreModelName(fullName: string): number {
   return score;
 }
 
-async function discoverFlashModel(apiKey: string): Promise<string | null> {
+async function fetchGemini(
+  env: Env,
+  apiKey: string,
+  apiPath: string,
+  init: RequestInit = {}
+): Promise<Response> {
+  const headers = new Headers(init.headers);
+  headers.set('x-goog-api-key', apiKey);
+
+  if (env.GEMINI_RELAY) {
+    return env.GEMINI_RELAY.fetch(`https://gemini-relay.internal${apiPath}`, {
+      ...init,
+      headers,
+    });
+  }
+
+  return fetch(`https://generativelanguage.googleapis.com${apiPath}`, {
+    ...init,
+    headers,
+  });
+}
+
+function sanitizeUpstreamError(rawMessage: string, apiKey: string): string {
+  let msg = rawMessage.replace(/\s+/g, ' ').trim();
+  if (apiKey && msg.includes(apiKey)) {
+    msg = msg.split(apiKey).join('[redacted]');
+  }
+  msg = msg.replace(/AIza[0-9A-Za-z\-_]{20,}/g, '[redacted]');
+  return msg.slice(0, 140);
+}
+
+async function discoverFlashModel(
+  env: Env,
+  apiKey: string
+): Promise<string | null> {
   try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
-    );
+    const res = await fetchGemini(env, apiKey, '/v1beta/models', {
+      method: 'GET',
+    });
     if (!res.ok) return null;
     const data = (await res.json()) as { models?: GeminiModelEntry[] };
     const candidates = (data.models || []).filter((m) => {
@@ -237,13 +276,14 @@ function resolveInitialModel(configuredModel: string): string {
 }
 
 async function callGeminiGenerate(
+  env: Env,
   apiKey: string,
   model: string,
   mimeType: string,
   rawBase64: string,
   disableThinking: boolean
 ): Promise<Response> {
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const apiPath = `/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const generationConfig: Record<string, unknown> = {
     temperature: 0.2,
     maxOutputTokens: 2048,
@@ -254,7 +294,7 @@ async function callGeminiGenerate(
     generationConfig.thinkingConfig = { thinkingBudget: 0 };
   }
 
-  return fetch(endpoint, {
+  return fetchGemini(env, apiKey, apiPath, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -457,6 +497,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
 
   try {
     let geminiRes = await callGeminiGenerate(
+      env,
       apiKey,
       modelUsed,
       mimeType,
@@ -466,21 +507,26 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
 
     // Retry without thinkingConfig if the model rejects thinkingBudget: 0
     if (geminiRes.status === 400) {
-      geminiRes = await callGeminiGenerate(
-        apiKey,
-        modelUsed,
-        mimeType,
-        rawBase64,
-        false
-      );
+      const firstErr = await geminiRes.clone().text().catch(() => '');
+      if (/thinking/i.test(firstErr)) {
+        geminiRes = await callGeminiGenerate(
+          env,
+          apiKey,
+          modelUsed,
+          mimeType,
+          rawBase64,
+          false
+        );
+      }
     }
 
     // Automatically discover an active Flash vision model if the default/configured model returns 404
     if (geminiRes.status === 404) {
-      const discovered = await discoverFlashModel(apiKey);
+      const discovered = await discoverFlashModel(env, apiKey);
       if (discovered && discovered !== modelUsed) {
         modelUsed = discovered;
         geminiRes = await callGeminiGenerate(
+          env,
           apiKey,
           modelUsed,
           mimeType,
@@ -488,13 +534,17 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
           true
         );
         if (geminiRes.status === 400) {
-          geminiRes = await callGeminiGenerate(
-            apiKey,
-            modelUsed,
-            mimeType,
-            rawBase64,
-            false
-          );
+          const retryErr = await geminiRes.clone().text().catch(() => '');
+          if (/thinking/i.test(retryErr)) {
+            geminiRes = await callGeminiGenerate(
+              env,
+              apiKey,
+              modelUsed,
+              mimeType,
+              rawBase64,
+              false
+            );
+          }
         }
       }
     }
@@ -512,10 +562,21 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
           origin
         );
       }
+      let detail = '';
+      try {
+        const errJson = (await geminiRes.json()) as {
+          error?: { message?: string };
+        };
+        if (errJson?.error?.message) {
+          detail = ` — ${sanitizeUpstreamError(errJson.error.message, apiKey)}`;
+        }
+      } catch {
+        // Ignore non-JSON error body
+      }
       // Return HTTP 422 instead of 502 so Cloudflare proxy preserves JSON error body
       return jsonResponse(
         {
-          error: `AI vision request failed (upstream ${errStatus}, model ${modelUsed}). Please try again.`,
+          error: `AI vision request failed (upstream ${errStatus}, model ${modelUsed}${detail}).`,
           stage: 'gemini_http_error',
         },
         422,
