@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Flame, Gauge, Warehouse } from 'lucide-react';
+import { Camera, Flame, Gauge, Warehouse } from 'lucide-react';
 import { useGarage } from '@/lib/garage';
 
 export function Header() {
@@ -10,6 +10,7 @@ export function Header() {
   const { totalCount, hydrated } = useGarage();
 
   const isHome = pathname === '/';
+  const isScan = pathname?.startsWith('/scan');
   const isSth = pathname?.startsWith('/sth-price-guide');
   const isGarage = pathname?.startsWith('/my-garage');
 
@@ -50,6 +51,19 @@ export function Header() {
           >
             <Gauge className="hidden h-4 w-4 sm:inline" />
             <span>Price Guide</span>
+          </Link>
+
+          <Link
+            href="/scan"
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors sm:px-3.5 sm:text-sm ${
+              isScan
+                ? 'bg-amber-400/20 text-amber-300 ring-1 ring-amber-400/40'
+                : 'text-slate-300 hover:bg-white/10 hover:text-amber-300'
+            }`}
+          >
+            <Camera className="h-3.5 w-3.5 text-amber-400 sm:h-4 sm:w-4" />
+            <span className="hidden sm:inline">Photo Scan</span>
+            <span className="sm:hidden">Scan</span>
           </Link>
 
           <Link

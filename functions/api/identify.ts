@@ -1,0 +1,349 @@
+interface Env {
+  GEMINI_API_KEY?: string;
+  GEMINI_MODEL?: string;
+  DAILY_SCAN_LIMIT?: string;
+}
+
+interface PagesContext {
+  request: Request;
+  env: Env;
+}
+
+const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const MAX_BASE64_LENGTH = 2_000_000; // ~1.5 MB binary
+
+const RESPONSE_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    isDiecast: { type: 'BOOLEAN' },
+    brand: { type: 'STRING' },
+    modelName: { type: 'STRING' },
+    year: { type: 'INTEGER', nullable: true },
+    toyNumber: { type: 'STRING', nullable: true },
+    series: {
+      type: 'STRING',
+      enum: ['STH', 'RLC', 'Car Culture', 'Mainline', 'Other'],
+    },
+    subSeries: { type: 'STRING' },
+    color: { type: 'STRING' },
+    conditionGuess: {
+      type: 'STRING',
+      enum: ['carded', 'loose', 'unknown'],
+    },
+    isPossibleSTH: { type: 'BOOLEAN' },
+    isPossibleChase: { type: 'BOOLEAN' },
+    confidence: {
+      type: 'STRING',
+      enum: ['high', 'medium', 'low'],
+    },
+    estimatedLooseUsd: { type: 'NUMBER', nullable: true },
+    estimatedCardedUsd: { type: 'NUMBER', nullable: true },
+    summary: { type: 'STRING' },
+    visualCues: {
+      type: 'ARRAY',
+      items: { type: 'STRING' },
+    },
+    verificationChecklist: {
+      type: 'ARRAY',
+      items: { type: 'STRING' },
+    },
+    ebaySearchQuery: { type: 'STRING' },
+    amazonSearchQuery: { type: 'STRING' },
+  },
+  required: [
+    'isDiecast',
+    'brand',
+    'modelName',
+    'year',
+    'toyNumber',
+    'series',
+    'subSeries',
+    'color',
+    'conditionGuess',
+    'isPossibleSTH',
+    'isPossibleChase',
+    'confidence',
+    'estimatedLooseUsd',
+    'estimatedCardedUsd',
+    'summary',
+    'visualCues',
+    'verificationChecklist',
+    'ebaySearchQuery',
+    'amazonSearchQuery',
+  ],
+};
+
+const SYSTEM_PROMPT = `You are an expert North American 1:64 diecast and Hot Wheels appraiser helping collectors in Target/Walmart aisles and swap meets identify models from photos.
+
+Analyze the image carefully and return strict JSON matching the provided schema:
+1. If the photo does NOT show a diecast car, toy vehicle, or diecast blister card, set isDiecast=false and give a concise friendly prompt in summary.
+2. Read ALL visible text on the blister card or base: vehicle title, brand/marque, 5-character Toy Number (e.g. HKL09, HTF38, HRV72, JBL82, usually printed top-center on the card back or under the blister), release year, case code, and series logo (Super Treasure Hunt / STH, Red Line Club / RLC, Car Culture, Boulevard, 0/5 Chase).
+3. CRITICAL ANTI-FALSE-POSITIVE RULE FOR STH & CHASE:
+   - Never guarantee 100% that a car is a Super Treasure Hunt (STH) solely from a bright store photo, because glare mimics Spectraflame paint.
+   - Instead, inspect carefully for: (a) glossy metallic Spectraflame paint vs opaque enamel, (b) rubber Real Riders tires vs hard plastic wheels, (c) tiny "TH" logo on the body, (d) gold circle flame behind the car on the backing card.
+   - If it resembles an STH or could be the STH variant of a casting, set isPossibleSTH=true, set honest confidence ("medium" unless multiple STH indicators are clearly legible), and put concrete human-eye checks in verificationChecklist.
+   - For Car Culture / Premium black variants or cards showing "0/5", set isPossibleChase=true and include checking the "0/5" corner badge in verificationChecklist.
+4. Estimate realistic North American USD secondary-market values (estimatedLooseUsd and estimatedCardedUsd) as integers. For common mainlines, return realistic low values (e.g. $1–$5). Set null only if unidentifiable.
+5. Always generate crisp, high-precision ebaySearchQuery (include Hot Wheels/brand, year if known, model name, Toy # if read, and STH/RLC/Chase if applicable) and amazonSearchQuery (relevant sealed case, Car Culture set, or UV clamshell protector search).
+6. Keep visualCues and verificationChecklist concise (3–4 short bullet strings each).`;
+
+function isAllowedOrigin(origin: string | null): boolean {
+  if (!origin) return true;
+  if (origin === 'https://diecastpricecheck.com') return true;
+  if (origin === 'https://www.diecastpricecheck.com') return true;
+  if (/^https:\/\/([a-z0-9-]+\.)?diecastpricecheck\.pages\.dev$/i.test(origin)) {
+    return true;
+  }
+  if (/^http:\/\/localhost(:\d+)?$/i.test(origin)) return true;
+  return false;
+}
+
+function corsHeaders(origin: string | null): Record<string, string> {
+  const allowOrigin =
+    origin && isAllowedOrigin(origin) ? origin : 'https://diecastpricecheck.com';
+  return {
+    'Access-Control-Allow-Origin': allowOrigin,
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    Vary: 'Origin',
+  };
+}
+
+function jsonResponse(
+  body: unknown,
+  status: number,
+  origin: string | null
+): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      ...corsHeaders(origin),
+    },
+  });
+}
+
+async function checkAndIncrementDailyQuota(
+  request: Request,
+  limit: number
+): Promise<{ allowed: boolean; remaining: number }> {
+  try {
+    const ip =
+      request.headers.get('CF-Connecting-IP') ||
+      request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
+      'unknown';
+    const dayKey = new Date().toISOString().slice(0, 10);
+    const cache = (caches as unknown as { default: Cache }).default;
+    const keyReq = new Request(
+      `https://rate-limit.diecastpricecheck.internal/v1/${encodeURIComponent(ip)}/${dayKey}`
+    );
+
+    const existing = await cache.match(keyReq);
+    let count = 0;
+    if (existing) {
+      const text = await existing.text();
+      count = Number.parseInt(text, 10) || 0;
+    }
+
+    if (count >= limit) {
+      return { allowed: false, remaining: 0 };
+    }
+
+    const nextCount = count + 1;
+    await cache.put(
+      keyReq,
+      new Response(String(nextCount), {
+        headers: {
+          'Content-Type': 'text/plain',
+          'Cache-Control': 'public, max-age=86400',
+        },
+      })
+    );
+    return { allowed: true, remaining: Math.max(0, limit - nextCount) };
+  } catch {
+    // Do not block legitimate users if edge cache is unavailable
+    return { allowed: true, remaining: limit };
+  }
+}
+
+export async function onRequestOptions(
+  context: PagesContext
+): Promise<Response> {
+  const origin = context.request.headers.get('Origin');
+  if (!isAllowedOrigin(origin)) {
+    return new Response(null, { status: 403 });
+  }
+  return new Response(null, {
+    status: 204,
+    headers: corsHeaders(origin),
+  });
+}
+
+export async function onRequestPost(context: PagesContext): Promise<Response> {
+  const { request, env } = context;
+  const origin = request.headers.get('Origin');
+
+  if (!isAllowedOrigin(origin)) {
+    return jsonResponse({ error: 'Origin not allowed.' }, 403, origin);
+  }
+
+  const apiKey = (env.GEMINI_API_KEY || '').trim();
+  if (!apiKey) {
+    return jsonResponse(
+      {
+        error:
+          'Photo scanner is almost ready — GEMINI_API_KEY has not been configured on Cloudflare Pages yet.',
+      },
+      503,
+      origin
+    );
+  }
+
+  let payload: { imageBase64?: unknown; mimeType?: unknown };
+  try {
+    payload = (await request.json()) as {
+      imageBase64?: unknown;
+      mimeType?: unknown;
+    };
+  } catch {
+    return jsonResponse({ error: 'Invalid JSON request body.' }, 400, origin);
+  }
+
+  const rawBase64 =
+    typeof payload.imageBase64 === 'string'
+      ? payload.imageBase64.replace(/^data:[^;]+;base64,/, '').trim()
+      : '';
+  const mimeType =
+    typeof payload.mimeType === 'string' ? payload.mimeType.trim() : '';
+
+  if (!rawBase64) {
+    return jsonResponse({ error: 'Missing imageBase64 field.' }, 400, origin);
+  }
+  if (!ALLOWED_MIME_TYPES.has(mimeType)) {
+    return jsonResponse(
+      { error: 'Unsupported image format. Please upload JPEG, PNG, or WebP.' },
+      400,
+      origin
+    );
+  }
+  if (rawBase64.length > MAX_BASE64_LENGTH) {
+    return jsonResponse(
+      { error: 'Image is too large after compression. Please try a closer crop.' },
+      413,
+      origin
+    );
+  }
+
+  const dailyLimit = Math.max(
+    1,
+    Number.parseInt(env.DAILY_SCAN_LIMIT || '15', 10) || 15
+  );
+  const quota = await checkAndIncrementDailyQuota(request, dailyLimit);
+  if (!quota.allowed) {
+    return jsonResponse(
+      {
+        error: `Daily free scan limit (${dailyLimit}/day) reached for this network. Try again tomorrow or search by model/toy number above.`,
+        remainingDailyScans: 0,
+      },
+      429,
+      origin
+    );
+  }
+
+  const model = (env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  try {
+    const geminiRes = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: SYSTEM_PROMPT }],
+        },
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              {
+                text: 'Identify this 1:64 diecast car or blister card, inspect for STH/RLC/0/5 Chase indicators, estimate North American USD loose & carded values, and provide verification checks plus eBay/Amazon search queries.',
+              },
+              {
+                inlineData: {
+                  mimeType,
+                  data: rawBase64,
+                },
+              },
+            ],
+          },
+        ],
+        generationConfig: {
+          temperature: 0.2,
+          responseMimeType: 'application/json',
+          responseSchema: RESPONSE_SCHEMA,
+        },
+      }),
+    });
+
+    if (!geminiRes.ok) {
+      const errStatus = geminiRes.status;
+      if (errStatus === 429) {
+        return jsonResponse(
+          {
+            error:
+              'AI vision service is temporarily busy. Please wait a moment and try again.',
+          },
+          503,
+          origin
+        );
+      }
+      return jsonResponse(
+        {
+          error: `AI vision request failed (status ${errStatus}). Please try again.`,
+        },
+        502,
+        origin
+      );
+    }
+
+    const data = (await geminiRes.json()) as {
+      candidates?: Array<{
+        content?: { parts?: Array<{ text?: string }> };
+      }>;
+    };
+
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!text) {
+      return jsonResponse(
+        {
+          error:
+            'Could not read a valid response for this photo. Please try a clearer, well-lit angle.',
+        },
+        502,
+        origin
+      );
+    }
+
+    const parsed = JSON.parse(text) as Record<string, unknown>;
+    return jsonResponse(
+      {
+        result: {
+          ...parsed,
+          remainingDailyScans: quota.remaining,
+        },
+        remainingDailyScans: quota.remaining,
+      },
+      200,
+      origin
+    );
+  } catch {
+    return jsonResponse(
+      { error: 'Unable to complete photo analysis right now. Please try again.' },
+      502,
+      origin
+    );
+  }
+}

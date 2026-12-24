@@ -53,6 +53,14 @@ export function Footer() {
               </li>
               <li>
                 <Link
+                  href="/scan"
+                  className="text-slate-300 transition-colors hover:text-amber-300"
+                >
+                  AI Photo Price Scanner
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/sth-price-guide"
                   className="text-slate-300 transition-colors hover:text-amber-300"
                 >

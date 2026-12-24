@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import {
   ArrowDownUp,
+  Camera,
   Search,
   Sparkles,
   X,
@@ -14,6 +15,7 @@ import {
 import type { CarModel } from '@/types/car';
 import { formatUSD } from '@/lib/cars';
 import { CarCard } from './CarCard';
+import { PhotoScannerModal } from './PhotoScannerModal';
 
 type FilterTab =
   | 'all'
@@ -50,6 +52,7 @@ export function PriceGuideClient({ cars }: PriceGuideClientProps) {
   const [query, setQuery] = useState('');
   const [activeTab, setActiveTab] = useState<FilterTab>('all');
   const [sortBy, setSortBy] = useState<SortKey>('value-desc');
+  const [scannerOpen, setScannerOpen] = useState(false);
 
   const counts = useMemo(
     () => ({
@@ -169,18 +172,29 @@ export function PriceGuideClient({ cars }: PriceGuideClientProps) {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder='Search "R34", "Porsche", "HKL09", "STH", or "2025"...'
                 autoComplete="off"
-                className="w-full rounded-2xl border-2 border-white/15 bg-white py-4 pl-12 pr-12 text-base font-semibold text-slate-900 shadow-2xl shadow-black/40 placeholder:font-normal placeholder:text-slate-400 focus:border-amber-400 focus:outline-none focus:ring-4 focus:ring-amber-400/25 sm:py-5 sm:pl-14 sm:text-lg"
+                className="w-full rounded-2xl border-2 border-white/15 bg-white py-4 pl-12 pr-28 text-base font-semibold text-slate-900 shadow-2xl shadow-black/40 placeholder:font-normal placeholder:text-slate-400 focus:border-amber-400 focus:outline-none focus:ring-4 focus:ring-amber-400/25 sm:py-5 sm:pl-14 sm:pr-40 sm:text-lg"
               />
-              {query ? (
+              <div className="absolute right-2.5 flex items-center gap-1 sm:right-3">
+                {query ? (
+                  <button
+                    type="button"
+                    onClick={() => setQuery('')}
+                    aria-label="Clear search"
+                    className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                ) : null}
                 <button
                   type="button"
-                  onClick={() => setQuery('')}
-                  aria-label="Clear search"
-                  className="absolute right-3 rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                  onClick={() => setScannerOpen(true)}
+                  aria-label="Scan car photo with AI"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-3 py-2 text-xs font-black text-slate-950 shadow-sm transition-colors hover:bg-amber-300 sm:px-3.5 sm:py-2.5 sm:text-sm"
                 >
-                  <X className="h-5 w-5" />
+                  <Camera className="h-4 w-4" strokeWidth={2.5} />
+                  <span>AI Scan</span>
                 </button>
-              ) : null}
+              </div>
             </div>
 
             {/* Quick search chips */}
@@ -336,6 +350,12 @@ export function PriceGuideClient({ cars }: PriceGuideClientProps) {
           </div>
         )}
       </section>
+
+      <PhotoScannerModal
+        open={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        catalog={cars}
+      />
     </div>
   );
 }

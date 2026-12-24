@@ -114,7 +114,23 @@ export default function PrivacyPage() {
 
           <section>
             <h2 className="text-lg font-extrabold text-slate-900">
-              5. Server Logs &amp; Security
+              5. AI Photo Identification (&ldquo;Photo Scan&rdquo;)
+            </h2>
+            <p className="mt-2">
+              When you voluntarily upload or capture a photo in our AI Photo
+              Price Scanner, your image is resized and compressed on your device
+              before being transmitted over HTTPS to our serverless proxy and
+              analyzed by Google&rsquo;s Gemini Vision API solely to identify
+              the diecast casting and suggest relevant market comparisons. We do{' '}
+              <strong>not</strong> store, archive, or build datasets from user
+              uploaded photos. A temporary, daily IP-based counter is maintained
+              at the Cloudflare edge strictly to prevent automated abuse.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-lg font-extrabold text-slate-900">
+              6. Server Logs &amp; Security
             </h2>
             <p className="mt-2">
               Our hosting infrastructure (Cloudflare) may process standard
@@ -126,7 +142,7 @@ export default function PrivacyPage() {
 
           <section>
             <h2 className="text-lg font-extrabold text-slate-900">
-              6. Contact Us
+              7. Contact Us
             </h2>
             <p className="mt-2">
               If you have any questions regarding this Privacy Policy or data
