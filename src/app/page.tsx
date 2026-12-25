@@ -60,6 +60,7 @@ export default function HomePage() {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: 'DiecastPriceCheck.com',
+    alternateName: 'DiecastPriceCheck',
     url: SITE_URL,
     description:
       'Independent North American 1:64 Hot Wheels STH, RLC, and Car Culture Chase price guide and portfolio calculator.',
@@ -67,6 +68,20 @@ export default function HomePage() {
       '@type': 'SearchAction',
       target: `${SITE_URL}/?q={search_term_string}`,
       'query-input': 'required name=search_term_string',
+    },
+  };
+
+  const organizationJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: 'DiecastPriceCheck.com',
+    alternateName: 'DiecastPriceCheck',
+    url: SITE_URL,
+    logo: {
+      '@type': 'ImageObject',
+      url: `${SITE_URL}/icon-512.png`,
+      width: 512,
+      height: 512,
     },
   };
 
@@ -88,6 +103,10 @@ export default function HomePage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
       />
       <script
         type="application/ld+json"
