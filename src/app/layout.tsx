@@ -15,10 +15,11 @@ export const metadata: Metadata = {
     'Instant mobile-first price check and valuation guide for 1:64 Hot Wheels Super Treasure Hunts (STH), Red Line Club (RLC) exclusives, and Car Culture Chase models. Check Loose, Carded & Protector Grade values in 3 seconds.',
   keywords: [
     'Hot Wheels price guide',
-    'STH price guide',
+    '2026 STH price guide',
+    '2027 Super Treasure Hunts',
     'Super Treasure Hunt values',
-    'RLC price guide',
-    'Car Culture Chase 0/5 value',
+    '2026 RLC price guide',
+    '2026 Car Culture Gold Chase 0/5 value',
     '1:64 diecast valuation',
     'Hot Wheels collector app',
   ],
@@ -60,13 +61,22 @@ export const metadata: Metadata = {
     siteName: SITE_NAME,
     title: 'DiecastPriceCheck.com — 1:64 Hot Wheels STH, RLC & Chase Price Guide',
     description:
-      'Instant aisle-ready valuations for Super Treasure Hunts, RLC Exclusives, and Car Culture Chase models. Compare live eBay listings & track your garage portfolio.',
+      'Instant aisle-ready valuations for 2020–2027 Super Treasure Hunts, 2026 RLC Exclusives, and 10th Anniversary Car Culture Gold Chase 0/5 models.',
+    images: [
+      {
+        url: `${SITE_URL}/og-image.png`,
+        width: 1200,
+        height: 630,
+        alt: 'DiecastPriceCheck.com — Live 1:64 Hot Wheels STH, RLC & Chase Price Guide',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'DiecastPriceCheck.com — 1:64 Diecast Price Guide',
     description:
-      'Check Loose, Mint Carded & Protector Grade values for Hot Wheels STH, RLC & Car Culture Chase cars in seconds.',
+      'Check Loose, Mint Carded & Protector Grade values for Hot Wheels 2026–2027 STH, RLC & Car Culture Chase cars in seconds.',
+    images: [`${SITE_URL}/og-image.png`],
   },
 };
 

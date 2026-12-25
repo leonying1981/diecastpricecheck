@@ -4,17 +4,18 @@ import { SthGuideClient } from '@/components/SthGuideClient';
 
 export const metadata: Metadata = {
   title:
-    'STH Price Guide (2020–2026): Hot Wheels Super Treasure Hunt Values | DiecastPriceCheck',
+    'STH Price Guide (2020–2027): Hot Wheels Super Treasure Hunt Values | DiecastPriceCheck',
   description:
-    'The complete Hot Wheels STH price guide for 2020–2026. Browse every Super Treasure Hunt grouped by year with annual set totals, Case letters, Loose vs Mint Carded market values, and eBay sold comp links.',
+    'The complete Hot Wheels STH price guide for 2020–2027. Browse all 15 2026 Cases A–Q plus early 2027 Super Treasure Hunts with real Mattel toy codes, annual set totals, and Loose vs Mint Carded values.',
   alternates: {
     canonical: '/sth-price-guide',
   },
   openGraph: {
     url: `${SITE_URL}/sth-price-guide`,
-    title: 'Hot Wheels STH Price Guide (2020–2026) | DiecastPriceCheck',
+    title: 'Hot Wheels STH Price Guide (2020–2027) | DiecastPriceCheck',
     description:
-      'Complete Super Treasure Hunt price guide grouped by year with annual totals and live valuation lookups.',
+      'Complete Super Treasure Hunt price guide grouped by year (2020–2027) with Case A–Q checklists, annual totals, and live valuation lookups.',
+    images: [`${SITE_URL}/og-image.png`],
   },
 };
 
@@ -24,10 +25,10 @@ export default function SthPriceGuidePage() {
   const collectionJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
-    name: 'Hot Wheels Super Treasure Hunt (STH) Price Guide (2020–2026)',
+    name: 'Hot Wheels Super Treasure Hunt (STH) Price Guide (2020–2027)',
     url: `${SITE_URL}/sth-price-guide`,
     description:
-      'Year-by-year valuation guide for Hot Wheels Super Treasure Hunts (STH) with Loose and Mint Carded USD price estimates.',
+      'Year-by-year valuation guide for Hot Wheels Super Treasure Hunts (STH) from 2020 through 2027 with Loose and Mint Carded USD price estimates.',
   };
 
   const breadcrumbJsonLd = {

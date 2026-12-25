@@ -70,7 +70,7 @@ export function SthGuideClient({ sthCars }: SthGuideClientProps) {
           <div className="max-w-3xl">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/15 px-3 py-1 text-xs font-black uppercase tracking-wider text-amber-300">
               <Flame className="h-3.5 w-3.5" />
-              2020–2026 Master Index
+              2020–2027 Master Index
             </span>
             <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-5xl">
               Hot Wheels Super Treasure Hunt (STH){' '}
@@ -78,10 +78,26 @@ export function SthGuideClient({ sthCars }: SthGuideClientProps) {
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-slate-300 sm:text-base">
               Complete year-by-year STH price guide covering {sthCars.length}{' '}
-              sought-after Super Treasure Hunts from 2020 through 2026, complete
-              with Spectraflame specs, case letters, annual set totals, and live
-              eBay comparison links.
+              Super Treasure Hunts from 2020 through 2027—including all 15 2026
+              Cases A–Q and early 2027 Cases A–H with verified Mattel toy codes
+              and live eBay comparison links.
             </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link
+                href="/2026-sth-price-guide"
+                className="inline-flex items-center gap-1 rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-black text-slate-950 transition-colors hover:bg-amber-300"
+              >
+                2026 Full Set (15/15 Cases A–Q)
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+              <Link
+                href="/2027-sth-price-guide"
+                className="inline-flex items-center gap-1 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-white/20"
+              >
+                2027 Early List (Cases A–H)
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           </div>
 
           {/* KPI Strip */}

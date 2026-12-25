@@ -4,7 +4,7 @@ import { getAllBrands, getAllCars, SITE_URL } from '@/lib/cars';
 export const dynamic = 'force-static';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const lastModified = new Date('2026-12-24');
+  const lastModified = new Date();
   const cars = getAllCars();
   const brands = getAllBrands();
 
@@ -28,6 +28,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.95,
     },
     {
+      url: `${SITE_URL}/2026-sth-price-guide`,
+      lastModified,
+      changeFrequency: 'daily',
+      priority: 0.96,
+    },
+    {
+      url: `${SITE_URL}/2027-sth-price-guide`,
+      lastModified,
+      changeFrequency: 'daily',
+      priority: 0.96,
+    },
+    {
       url: `${SITE_URL}/rlc-price-guide`,
       lastModified,
       changeFrequency: 'daily',
@@ -37,7 +49,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: `${SITE_URL}/car-culture-chase-price-guide`,
       lastModified,
       changeFrequency: 'daily',
-      priority: 0.92,
+      priority: 0.94,
     },
     {
       url: `${SITE_URL}/collector-gear`,

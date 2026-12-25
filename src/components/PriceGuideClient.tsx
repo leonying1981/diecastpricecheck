@@ -45,7 +45,7 @@ const FILTER_TABS: Array<{
   },
   { id: 'rlc', label: 'RLC Exclusives', icon: Crown },
   { id: 'car-culture', label: 'Car Culture & Chase', icon: Sparkles },
-  { id: 'recent', label: '2025–2026 Releases', icon: Calendar },
+  { id: 'recent', label: '2026–2027 Releases', icon: Calendar },
 ];
 
 export function PriceGuideClient({ cars }: PriceGuideClientProps) {
@@ -60,7 +60,7 @@ export function PriceGuideClient({ cars }: PriceGuideClientProps) {
       sth: cars.filter((c) => c.series === 'STH').length,
       rlc: cars.filter((c) => c.series === 'RLC').length,
       'car-culture': cars.filter((c) => c.series === 'Car Culture').length,
-      recent: cars.filter((c) => c.year >= 2025).length,
+      recent: cars.filter((c) => c.year >= 2026).length,
     }),
     [cars]
   );
@@ -74,7 +74,7 @@ export function PriceGuideClient({ cars }: PriceGuideClientProps) {
       if (activeTab === 'rlc' && car.series !== 'RLC') return false;
       if (activeTab === 'car-culture' && car.series !== 'Car Culture')
         return false;
-      if (activeTab === 'recent' && car.year < 2025) return false;
+      if (activeTab === 'recent' && car.year < 2026) return false;
 
       if (tokens.length === 0) return true;
 

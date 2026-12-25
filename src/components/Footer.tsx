@@ -69,6 +69,22 @@ export function Footer() {
               </li>
               <li>
                 <Link
+                  href="/2026-sth-price-guide"
+                  className="text-slate-300 transition-colors hover:text-amber-300"
+                >
+                  2026 STH Price Guide (All 15 Cases)
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/2027-sth-price-guide"
+                  className="text-slate-300 transition-colors hover:text-amber-300"
+                >
+                  2027 STH List &amp; Price Guide (Cases A–H)
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/rlc-price-guide"
                   className="text-slate-300 transition-colors hover:text-rose-300"
                 >

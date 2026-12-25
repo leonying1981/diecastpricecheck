@@ -4,17 +4,18 @@ import { SeriesGuideClient } from '@/components/SeriesGuideClient';
 
 export const metadata: Metadata = {
   title:
-    'Hot Wheels Car Culture & 0/5 Chase Price Guide | DiecastPriceCheck',
+    '2026 Hot Wheels Car Culture Gold Chase 0/5 & Premium Price Guide | DiecastPriceCheck',
   description:
-    'Live valuation index for Hot Wheels Car Culture Premium sets, Boulevard favorites, Team Transport, and rare 0/5 black Chase editions (Roxy, LB-ER34, Ferrari F50, Porsche 917KH, NSX-R).',
+    'Complete price guide for all 8 Hot Wheels 2026 Car Culture 10th Anniversary Gold Chases (0/5)—Porsche 911 GT3 R, LB-ER34 Skyline, Datsun 510 Wagon, Mercedes 190 E Evo II—plus 2022–2025 Black Chases, Roxy, and Boulevard.',
   alternates: {
     canonical: '/car-culture-chase-price-guide',
   },
   openGraph: {
     url: `${SITE_URL}/car-culture-chase-price-guide`,
-    title: 'Hot Wheels Car Culture & 0/5 Chase Price Guide',
+    title: '2026 Hot Wheels Car Culture Gold Chase 0/5 & Premium Price Guide',
     description:
-      'Compare Loose and Mint Carded prices for Car Culture 0/5 Chases, Boulevard, Silhouettes & Circuit Legends.',
+      'Compare Loose and Mint Carded prices for all 8 2026 10th Anniversary Gold Chases, 0/5 Black Chases, Boulevard & Circuit Legends.',
+    images: [`${SITE_URL}/og-image.png`],
   },
 };
 
@@ -24,10 +25,10 @@ export default function CarCultureChaseGuidePage() {
   const collectionJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
-    name: 'Hot Wheels Car Culture & 0/5 Chase Price Guide',
+    name: 'Hot Wheels Car Culture & 2026 10th Anniversary Gold Chase 0/5 Price Guide',
     url: `${SITE_URL}/car-culture-chase-price-guide`,
     description:
-      'Market values for Hot Wheels Car Culture 0/5 Chase cars, Boulevard, Team Transport, and Premium waves.',
+      'Market values for all 8 Hot Wheels 2026 Car Culture Gold Chase 0/5 models plus 2022–2025 Black Chases and Boulevard releases.',
   };
 
   const breadcrumbJsonLd = {
@@ -57,10 +58,10 @@ export default function CarCultureChaseGuidePage() {
       <SeriesGuideClient
         cars={cars}
         variant="car-culture"
-        badgeLabel="Premium & 0/5 Chase Index"
+        badgeLabel="2026 10th Anniversary Gold Chase & 0/5 Index"
         titlePrefix="Car Culture & 0/5 Chase"
         titleHighlight="Price Guide"
-        description={`Track ${cars.length} high-demand Hot Wheels Premium castings including 0/5 black Chases, AO Racing Rexy/Roxy, Boulevard JDM icons, and Team Transport sets—with instant Loose vs. Mint Carded comps.`}
+        description={`Track ${cars.length} high-demand Hot Wheels Premium castings including all 8 2026 Car Culture 10th Anniversary Satin Gold Chases (0/5), classic Black Chases, AO Racing Rexy/Roxy, and Boulevard icons.`}
       />
     </>
   );

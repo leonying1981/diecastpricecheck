@@ -63,11 +63,20 @@ export async function generateMetadata({
       url: `${SITE_URL}/cars/${car.slug}`,
       title,
       description,
+      images: [
+        {
+          url: `${SITE_URL}/og-image.png`,
+          width: 1200,
+          height: 630,
+          alt: title,
+        },
+      ],
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
+      images: [`${SITE_URL}/og-image.png`],
     },
   };
 }
@@ -101,11 +110,44 @@ export default async function CarDetailPage({
       ? 'Mainline Card UV Clamshell Protectors (10-Pack)'
       : 'Car Culture / RLC Wide UV Clamshell Protectors (10-Pack)';
 
+  const seriesHub =
+    car.series === 'STH'
+      ? car.year === 2026
+        ? {
+            name: '2026 STH Price Guide',
+            path: '/2026-sth-price-guide',
+            url: `${SITE_URL}/2026-sth-price-guide`,
+          }
+        : car.year === 2027
+          ? {
+              name: '2027 STH Price Guide',
+              path: '/2027-sth-price-guide',
+              url: `${SITE_URL}/2027-sth-price-guide`,
+            }
+          : {
+              name: 'STH Price Guide',
+              path: '/sth-price-guide',
+              url: `${SITE_URL}/sth-price-guide`,
+            }
+      : car.series === 'RLC'
+        ? {
+            name: 'RLC Price Guide',
+            path: '/rlc-price-guide',
+            url: `${SITE_URL}/rlc-price-guide`,
+          }
+        : {
+            name: 'Car Culture & Chase Guide',
+            path: '/car-culture-chase-price-guide',
+            url: `${SITE_URL}/car-culture-chase-price-guide`,
+          };
+
   const productJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: `${car.year} Hot Wheels ${seriesFullName} ${car.modelName}`,
+    image: [`${SITE_URL}/og-image.png`],
     sku: car.toyNumber,
+    mpn: car.toyNumber,
     brand: {
       '@type': 'Brand',
       name: car.brand,
@@ -136,11 +178,8 @@ export default async function CarDetailPage({
       {
         '@type': 'ListItem',
         position: 2,
-        name: car.series === 'STH' ? 'STH Price Guide' : seriesFullName,
-        item:
-          car.series === 'STH'
-            ? `${SITE_URL}/sth-price-guide`
-            : SITE_URL,
+        name: seriesHub.name,
+        item: seriesHub.url,
       },
       {
         '@type': 'ListItem',
@@ -172,11 +211,8 @@ export default async function CarDetailPage({
             Price Guide
           </Link>
           <ChevronRight className="h-3.5 w-3.5" />
-          <Link
-            href={car.series === 'STH' ? '/sth-price-guide' : '/'}
-            className="hover:text-slate-900"
-          >
-            {car.series === 'STH' ? 'STH Price Guide' : seriesFullName}
+          <Link href={seriesHub.path} className="hover:text-slate-900">
+            {seriesHub.name}
           </Link>
           <ChevronRight className="h-3.5 w-3.5" />
           <span className="truncate text-slate-900">

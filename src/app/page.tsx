@@ -15,17 +15,18 @@ import { PriceGuideClient } from '@/components/PriceGuideClient';
 
 export const metadata: Metadata = {
   title:
-    'DiecastPriceCheck.com — Hot Wheels STH, RLC & Car Culture Chase Price Guide (2020–2026)',
+    'DiecastPriceCheck.com — Hot Wheels STH, RLC & Car Culture Chase Price Guide (2020–2027)',
   description:
-    'Free mobile-first price check tool for 1:64 Hot Wheels collectors. Search 96+ Super Treasure Hunts (STH), Red Line Club (RLC) exclusives, and Car Culture Chase 0/5 models for instant Loose, Carded & Protector Grade values.',
+    'Free mobile-first price check tool for 1:64 Hot Wheels collectors. Search 130+ verified 2020–2027 Super Treasure Hunts (all 15 2026 Cases A–Q + 2027 Cases A–H), 2026 RLC exclusives, and 10th Anniversary Car Culture Gold Chases 0/5.',
   alternates: {
     canonical: '/',
   },
   openGraph: {
     url: SITE_URL,
-    title: 'DiecastPriceCheck.com — Live 1:64 Hot Wheels Price Guide',
+    title: 'DiecastPriceCheck.com — Live 1:64 Hot Wheels Price Guide (2020–2027)',
     description:
-      'Instant valuations for Hot Wheels Super Treasure Hunts (STH), RLC Exclusives & Car Culture Chase models.',
+      'Instant valuations for 2026–2027 Hot Wheels Super Treasure Hunts (STH), RLC Exclusives & 10th Anniversary Gold Chase 0/5 models.',
+    images: [`${SITE_URL}/og-image.png`],
   },
 };
 
@@ -128,7 +129,7 @@ export default function HomePage() {
               </span>
               <div className="min-w-0">
                 <p className="text-sm font-black text-slate-950">RLC Price Guide</p>
-                <p className="text-xs text-slate-600">Red Line Club exclusives</p>
+                <p className="text-xs text-slate-600">2020–2026 Exclusives &amp; Chases</p>
               </div>
             </Link>
 
@@ -141,7 +142,7 @@ export default function HomePage() {
               </span>
               <div className="min-w-0">
                 <p className="text-sm font-black text-slate-950">Car Culture &amp; Chase</p>
-                <p className="text-xs text-slate-600">0/5 Chases &amp; Boulevard</p>
+                <p className="text-xs text-slate-600">2026 Gold Chases 0/5 &amp; Boulevard</p>
               </div>
             </Link>
 
@@ -160,6 +161,32 @@ export default function HomePage() {
           </div>
 
           <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
+            <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              Yearly STH Guides:
+            </span>
+            <Link
+              href="/2027-sth-price-guide"
+              className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-black text-amber-900 transition-colors hover:bg-amber-100"
+            >
+              <Flame className="h-3 w-3 text-amber-600" />
+              2027 STH List (Cases A–H)
+            </Link>
+            <Link
+              href="/2026-sth-price-guide"
+              className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-black text-amber-900 transition-colors hover:bg-amber-100"
+            >
+              <Flame className="h-3 w-3 text-amber-600" />
+              2026 STH Complete Set (15/15)
+            </Link>
+            <Link
+              href="/sth-price-guide"
+              className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-bold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-200/70"
+            >
+              All Years (2020–2027)
+            </Link>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
             <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
               Browse Marques:
             </span>
