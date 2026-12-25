@@ -24,6 +24,8 @@ interface GeminiModelEntry {
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_BASE64_LENGTH = 2_000_000; // ~1.5 MB binary
 const DEFAULT_MODEL = 'gemini-flash-latest';
+const SESSION_COOKIE_NAME = 'dpc_scan_ok';
+const SESSION_TTL_SECONDS = 7200; // 2 hours
 
 let cachedModel: string | null = null;
 
@@ -127,7 +129,8 @@ function corsHeaders(origin: string | null): Record<string, string> {
 function jsonResponse(
   body: unknown,
   status: number,
-  origin: string | null
+  origin: string | null,
+  extraHeaders?: Record<string, string>
 ): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -135,8 +138,90 @@ function jsonResponse(
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
       ...corsHeaders(origin),
+      ...(extraHeaders || {}),
     },
   });
+}
+
+function bytesToBase64Url(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function constantTimeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+async function computeSessionSignature(
+  secret: string,
+  ip: string,
+  expSec: number
+): Promise<string> {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = await crypto.subtle.sign(
+    'HMAC',
+    key,
+    enc.encode(`${ip}:${expSec}`)
+  );
+  return bytesToBase64Url(new Uint8Array(sig));
+}
+
+function readCookie(cookieHeader: string | null, name: string): string | null {
+  if (!cookieHeader) return null;
+  const parts = cookieHeader.split(';');
+  for (const part of parts) {
+    const eq = part.indexOf('=');
+    if (eq === -1) continue;
+    const key = part.slice(0, eq).trim();
+    if (key === name) {
+      return part.slice(eq + 1).trim();
+    }
+  }
+  return null;
+}
+
+async function signSessionCookie(secret: string, ip: string): Promise<string> {
+  const expSec = Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS;
+  const sig = await computeSessionSignature(secret, ip, expSec);
+  return `${SESSION_COOKIE_NAME}=${expSec}.${sig}; Path=/api/identify; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_TTL_SECONDS}`;
+}
+
+async function verifySessionCookie(
+  cookieHeader: string | null,
+  secret: string,
+  ip: string
+): Promise<boolean> {
+  const raw = readCookie(cookieHeader, SESSION_COOKIE_NAME);
+  if (!raw) return false;
+  const dot = raw.indexOf('.');
+  if (dot <= 0) return false;
+  const expStr = raw.slice(0, dot);
+  const providedSig = raw.slice(dot + 1);
+  if (!/^\d+$/.test(expStr) || !providedSig) return false;
+  const expSec = Number.parseInt(expStr, 10);
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (!Number.isFinite(expSec) || expSec <= nowSec) return false;
+  try {
+    const expectedSig = await computeSessionSignature(secret, ip, expSec);
+    return constantTimeEqual(providedSig, expectedSig);
+  } catch {
+    return false;
+  }
 }
 
 function getQuotaKey(request: Request): Request {
@@ -372,82 +457,94 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     return jsonResponse({ error: 'Invalid JSON request body.' }, 400, origin);
   }
 
-  // Canonical server-side Cloudflare Turnstile verification (when configured)
+  // Canonical server-side Cloudflare Turnstile verification with 2-hour signed session cookie
   const turnstileSecret = (env.TURNSTILE_SECRET || '').trim();
+  let sessionCookieHeader: Record<string, string> | undefined;
   if (turnstileSecret) {
-    const token =
-      typeof payload.turnstileToken === 'string'
-        ? payload.turnstileToken.trim()
-        : '';
-    const allowedHosts = new Set(
-      (env.TURNSTILE_HOSTNAMES || '')
-        .split(',')
-        .map((h) => h.trim().toLowerCase())
-        .filter(Boolean)
+    const remoteip = request.headers.get('CF-Connecting-IP') || '';
+    const hasValidSession = await verifySessionCookie(
+      request.headers.get('Cookie'),
+      turnstileSecret,
+      remoteip
     );
 
-    if (!token || token.length > 2048 || allowedHosts.size === 0) {
-      return jsonResponse(
-        { error: 'Security verification failed. Please retry the scan.' },
-        403,
-        origin
-      );
-    }
-
-    const remoteip = request.headers.get('CF-Connecting-IP') || '';
-    try {
-      const formBody = new URLSearchParams({
-        secret: turnstileSecret,
-        response: token,
-      });
-      if (remoteip) formBody.set('remoteip', remoteip);
-
-      const verifyRes = await fetch(
-        'https://challenges.cloudflare.com/turnstile/v0/siteverify',
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          signal: AbortSignal.timeout(10_000),
-          body: formBody,
-        }
+    if (!hasValidSession) {
+      const token =
+        typeof payload.turnstileToken === 'string'
+          ? payload.turnstileToken.trim()
+          : '';
+      const allowedHosts = new Set(
+        (env.TURNSTILE_HOSTNAMES || '')
+          .split(',')
+          .map((h) => h.trim().toLowerCase())
+          .filter(Boolean)
       );
 
-      if (!verifyRes.ok) {
-        return jsonResponse(
-          { error: 'Security verification unavailable. Please try again.' },
-          403,
-          origin
-        );
-      }
-
-      const verify = (await verifyRes.json()) as {
-        success?: boolean;
-        action?: string;
-        hostname?: string;
-      };
-      const verifiedHost = (verify.hostname || '').toLowerCase();
-      const hostAllowed =
-        allowedHosts.has(verifiedHost) ||
-        (allowedHosts.has('diecastpricecheck.pages.dev') &&
-          /^[a-z0-9-]+\.diecastpricecheck\.pages\.dev$/.test(verifiedHost));
-
-      if (
-        verify.success !== true ||
-        verify.action !== 'photo_scan' ||
-        !hostAllowed
-      ) {
+      if (!token || token.length > 2048 || allowedHosts.size === 0) {
         return jsonResponse(
           { error: 'Security verification failed. Please retry the scan.' },
           403,
           origin
         );
       }
-    } catch {
-      return jsonResponse(
-        { error: 'Security verification failed. Please retry the scan.' },
-        403,
-        origin
-      );
+
+      try {
+        const formBody = new URLSearchParams({
+          secret: turnstileSecret,
+          response: token,
+        });
+        if (remoteip) formBody.set('remoteip', remoteip);
+
+        const verifyRes = await fetch(
+          'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            signal: AbortSignal.timeout(10_000),
+            body: formBody,
+          }
+        );
+
+        if (!verifyRes.ok) {
+          return jsonResponse(
+            { error: 'Security verification unavailable. Please try again.' },
+            403,
+            origin
+          );
+        }
+
+        const verify = (await verifyRes.json()) as {
+          success?: boolean;
+          action?: string;
+          hostname?: string;
+        };
+        const verifiedHost = (verify.hostname || '').toLowerCase();
+        const hostAllowed =
+          allowedHosts.has(verifiedHost) ||
+          (allowedHosts.has('diecastpricecheck.pages.dev') &&
+            /^[a-z0-9-]+\.diecastpricecheck\.pages\.dev$/.test(verifiedHost));
+
+        if (
+          verify.success !== true ||
+          verify.action !== 'photo_scan' ||
+          !hostAllowed
+        ) {
+          return jsonResponse(
+            { error: 'Security verification failed. Please retry the scan.' },
+            403,
+            origin
+          );
+        }
+
+        const cookieVal = await signSessionCookie(turnstileSecret, remoteip);
+        sessionCookieHeader = { 'Set-Cookie': cookieVal };
+      } catch {
+        return jsonResponse(
+          { error: 'Security verification failed. Please retry the scan.' },
+          403,
+          origin
+        );
+      }
     }
   }
 
@@ -559,7 +656,8 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
             stage: 'gemini_rate_limit',
           },
           429,
-          origin
+          origin,
+          sessionCookieHeader
         );
       }
       let detail = '';
@@ -580,7 +678,8 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
           stage: 'gemini_http_error',
         },
         422,
-        origin
+        origin,
+        sessionCookieHeader
       );
     }
 
@@ -610,7 +709,8 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
           stage: 'gemini_empty_response',
         },
         422,
-        origin
+        origin,
+        sessionCookieHeader
       );
     }
 
@@ -630,7 +730,8 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
           stage: 'gemini_json_parse',
         },
         422,
-        origin
+        origin,
+        sessionCookieHeader
       );
     }
 
@@ -650,7 +751,8 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
         remainingDailyScans,
       },
       200,
-      origin
+      origin,
+      sessionCookieHeader
     );
   } catch (err) {
     const errName = err instanceof Error ? err.name : 'unknown_error';

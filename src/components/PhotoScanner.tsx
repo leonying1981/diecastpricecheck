@@ -82,10 +82,8 @@ export function PhotoScanner({ catalog, compact = false }: PhotoScannerProps) {
   const [result, setResult] = useState<IdentifyResult | null>(null);
   const [checkedItems, setCheckedItems] = useState<Record<number, boolean>>({});
   const [remainingScans, setRemainingScans] = useState<number | null>(null);
-  const [turnstileToken, setTurnstileToken] = useState<string>('');
-  const [turnstileReady, setTurnstileReady] = useState<boolean>(
-    !TURNSTILE_SITE_KEY
-  );
+  const turnstileTokenRef = useRef<string>('');
+  const hasSessionRef = useRef<boolean>(false);
   const turnstileContainerRef = useRef<HTMLDivElement | null>(null);
   const widgetIdRef = useRef<TurnstileWidgetId | null>(null);
 
@@ -106,15 +104,13 @@ export function PhotoScanner({ catalog, compact = false }: PhotoScannerProps) {
         action: 'photo_scan',
         theme: 'light',
         callback: (token: string) => {
-          setTurnstileToken(token);
-          setTurnstileReady(true);
+          turnstileTokenRef.current = token;
         },
         'expired-callback': () => {
-          setTurnstileToken('');
+          turnstileTokenRef.current = '';
         },
         'error-callback': () => {
-          setTurnstileToken('');
-          setTurnstileReady(false);
+          turnstileTokenRef.current = '';
         },
       }
     );
@@ -165,14 +161,6 @@ export function PhotoScanner({ catalog, compact = false }: PhotoScannerProps) {
       return;
     }
 
-    if (TURNSTILE_SITE_KEY && !turnstileToken) {
-      setErrorMsg(
-        'Please wait a moment for the security check to complete, then try again.'
-      );
-      setStatus('error');
-      return;
-    }
-
     setErrorMsg(null);
     setResult(null);
     setCheckedItems({});
@@ -183,13 +171,25 @@ export function PhotoScanner({ catalog, compact = false }: PhotoScannerProps) {
       setPreviewUrl(compressed.previewDataUrl);
       setStatus('analyzing');
 
+      // Wait silently for invisible Turnstile token if no 2-hour session yet
+      if (TURNSTILE_SITE_KEY && !hasSessionRef.current && !turnstileTokenRef.current) {
+        const deadline = Date.now() + 3500;
+        while (!turnstileTokenRef.current && Date.now() < deadline) {
+          await new Promise((r) => setTimeout(r, 150));
+        }
+      }
+
+      const tokenToSend = turnstileTokenRef.current;
       const res = await fetch('/api/identify', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           imageBase64: compressed.imageBase64,
           mimeType: compressed.mimeType,
-          ...(TURNSTILE_SITE_KEY ? { turnstileToken } : {}),
+          ...(TURNSTILE_SITE_KEY && tokenToSend
+            ? { turnstileToken: tokenToSend }
+            : {}),
         }),
       });
 
@@ -198,7 +198,14 @@ export function PhotoScanner({ catalog, compact = false }: PhotoScannerProps) {
         setRemainingScans(data.remainingDailyScans);
       }
 
+      if (res.ok) {
+        hasSessionRef.current = true;
+      }
+
       if (!res.ok || !data.result) {
+        if (res.status === 403) {
+          hasSessionRef.current = false;
+        }
         throw new Error(
           data.error ||
             `Unable to identify this photo right now (HTTP ${res.status}). Please try a clearer shot.`
@@ -219,13 +226,13 @@ export function PhotoScanner({ catalog, compact = false }: PhotoScannerProps) {
       );
       setStatus('error');
     } finally {
-      if (widgetIdRef.current !== null && window.turnstile) {
+      if (!hasSessionRef.current && widgetIdRef.current !== null && window.turnstile) {
         try {
           window.turnstile.reset(widgetIdRef.current);
         } catch {
           // Ignore reset errors
         }
-        setTurnstileToken('');
+        turnstileTokenRef.current = '';
       }
     }
   }
@@ -311,18 +318,16 @@ export function PhotoScanner({ catalog, compact = false }: PhotoScannerProps) {
         <div className="mt-5 flex flex-col justify-center gap-2.5 sm:flex-row">
           <button
             type="button"
-            disabled={Boolean(TURNSTILE_SITE_KEY && !turnstileToken)}
             onClick={() => cameraInputRef.current?.click()}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 py-3 text-sm font-black text-slate-950 shadow-sm transition-colors hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-55"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 py-3 text-sm font-black text-slate-950 shadow-sm transition-colors hover:bg-amber-300"
           >
             <Camera className="h-4 w-4" />
             Take Photo (Camera)
           </button>
           <button
             type="button"
-            disabled={Boolean(TURNSTILE_SITE_KEY && !turnstileToken)}
             onClick={() => uploadInputRef.current?.click()}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-55"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-slate-800"
           >
             <Upload className="h-4 w-4" />
             Upload Image
@@ -330,18 +335,11 @@ export function PhotoScanner({ catalog, compact = false }: PhotoScannerProps) {
         </div>
 
         {TURNSTILE_SITE_KEY ? (
-          <div className="mt-4 flex flex-col items-center gap-1">
-            <div ref={turnstileContainerRef} />
-            {!turnstileToken && !turnstileReady ? (
-              <p className="text-[11px] font-medium text-slate-500">
-                Verifying browser...
-              </p>
-            ) : !turnstileToken ? (
-              <p className="text-[11px] font-medium text-slate-500">
-                Complete quick verification above to scan.
-              </p>
-            ) : null}
-          </div>
+          <div
+            ref={turnstileContainerRef}
+            className="sr-only"
+            aria-hidden="true"
+          />
         ) : null}
 
         <p className="mt-4 flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-500">
