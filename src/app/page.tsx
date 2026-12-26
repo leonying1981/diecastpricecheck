@@ -162,6 +162,24 @@ export default function HomePage() {
 
           <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
             <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              1:64 Collector Brands:
+            </span>
+            <Link
+              href="/kaido-house-price-guide"
+              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-xs font-black text-emerald-900 transition-colors hover:bg-emerald-100"
+            >
+              Kaido House &amp; Raw Chases (KHMG)
+            </Link>
+            <Link
+              href="/mini-gt-price-guide"
+              className="inline-flex items-center gap-1.5 rounded-full border border-indigo-300 bg-indigo-50 px-3 py-1 text-xs font-black text-indigo-900 transition-colors hover:bg-indigo-100"
+            >
+              Mini GT &amp; Mijo Chases (MGT)
+            </Link>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+            <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
               Yearly STH Guides:
             </span>
             <Link

@@ -4,7 +4,9 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowUpRight,
+  Award,
   Crown,
+  Gauge,
   Search,
   Sparkles,
   Trophy,
@@ -15,14 +17,113 @@ import { formatUSD } from '@/lib/cars';
 import { PriceTrendBadge } from './PriceTrendBadge';
 import { AddToGarageButton } from './AddToGarageButton';
 
+export type SeriesGuideVariant =
+  | 'rlc'
+  | 'car-culture'
+  | 'kaido-house'
+  | 'mini-gt';
+
 interface SeriesGuideClientProps {
   cars: CarModel[];
-  variant: 'rlc' | 'car-culture';
+  variant: SeriesGuideVariant;
   badgeLabel: string;
   titlePrefix: string;
   titleHighlight: string;
   description: string;
 }
+
+function isChaseCar(car: CarModel): boolean {
+  return (
+    car.caseLetter.toLowerCase().includes('chase') ||
+    car.subSeries.toLowerCase().includes('chase') ||
+    car.modelName.toLowerCase().includes('chase')
+  );
+}
+
+const VARIANT_CONFIG: Record<
+  SeriesGuideVariant,
+  {
+    icon: typeof Crown;
+    badgeClass: string;
+    highlightClass: string;
+    valueClass: string;
+    activePillClass: string;
+    yearBadgeClass: string;
+    sealedLabel: string;
+    skuHeader: string;
+    editionHeader: string;
+    chaseButtonLabel: string;
+    showChaseFilter: boolean;
+    yearGroupSuffix: string;
+    placeholder: string;
+    thirdMetricLabel: string;
+  }
+> = {
+  rlc: {
+    icon: Crown,
+    badgeClass: 'border-rose-400/40 bg-rose-500/15 text-rose-300',
+    highlightClass: 'text-rose-400',
+    valueClass: 'text-rose-400',
+    activePillClass: 'bg-rose-600 text-white',
+    yearBadgeClass: 'bg-rose-600 text-white',
+    sealedLabel: 'Carded',
+    skuHeader: 'Toy #',
+    editionHeader: 'Set / Mix',
+    chaseButtonLabel: 'Chases Only',
+    showChaseFilter: false,
+    yearGroupSuffix: 'RLC Exclusives',
+    placeholder: 'Filter RLC by name or code...',
+    thirdMetricLabel: 'Average RLC (Carded)',
+  },
+  'car-culture': {
+    icon: Sparkles,
+    badgeClass: 'border-sky-400/40 bg-sky-500/15 text-sky-300',
+    highlightClass: 'text-sky-400',
+    valueClass: 'text-sky-400',
+    activePillClass: 'bg-sky-600 text-white',
+    yearBadgeClass: 'bg-sky-500 text-white',
+    sealedLabel: 'Carded',
+    skuHeader: 'Toy #',
+    editionHeader: 'Set / Mix',
+    chaseButtonLabel: '0/5 Chases Only',
+    showChaseFilter: true,
+    yearGroupSuffix: 'Car Culture & Premium Releases',
+    placeholder: 'Filter Premium by name or code...',
+    thirdMetricLabel: '0/5 Chase Releases',
+  },
+  'kaido-house': {
+    icon: Award,
+    badgeClass: 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300',
+    highlightClass: 'text-emerald-400',
+    valueClass: 'text-emerald-400',
+    activePillClass: 'bg-emerald-600 text-white',
+    yearBadgeClass: 'bg-emerald-600 text-white',
+    sealedLabel: 'Sealed Box',
+    skuHeader: 'KHMG SKU',
+    editionHeader: 'Edition / Chase',
+    chaseButtonLabel: 'Raw Chases Only',
+    showChaseFilter: true,
+    yearGroupSuffix: 'Kaido House x Mini GT Releases',
+    placeholder: 'Filter by KHMG#, model, or chase...',
+    thirdMetricLabel: 'Raw Chase / LTD Pieces',
+  },
+  'mini-gt': {
+    icon: Gauge,
+    badgeClass: 'border-indigo-400/40 bg-indigo-500/15 text-indigo-300',
+    highlightClass: 'text-indigo-400',
+    valueClass: 'text-indigo-400',
+    activePillClass: 'bg-indigo-600 text-white',
+    yearBadgeClass: 'bg-indigo-600 text-white',
+    sealedLabel: 'Sealed Box',
+    skuHeader: 'MGT SKU',
+    editionHeader: 'Packaging / Chase',
+    chaseButtonLabel: 'Mijo Chases Only',
+    showChaseFilter: true,
+    yearGroupSuffix: 'Mini GT Collector Releases',
+    placeholder: 'Filter by MGT00#, LBWK, Rexy...',
+    thirdMetricLabel: 'Mijo Chase Editions',
+  },
+};
 
 export function SeriesGuideClient({
   cars,
@@ -36,6 +137,10 @@ export function SeriesGuideClient({
   const [chaseOnly, setChaseOnly] = useState(false);
   const [query, setQuery] = useState('');
 
+  const cfg = VARIANT_CONFIG[variant];
+  const Icon = cfg.icon;
+  const isRlc = variant === 'rlc';
+
   const years = useMemo(() => {
     const unique = Array.from(new Set(cars.map((c) => c.year)));
     return unique.sort((a, b) => b - a);
@@ -43,9 +148,7 @@ export function SeriesGuideClient({
 
   const totals = useMemo(() => {
     const totalCarded = cars.reduce((sum, c) => sum + c.estimatedCardedPrice, 0);
-    const chaseCount = cars.filter((c) =>
-      c.caseLetter.toLowerCase().includes('chase')
-    ).length;
+    const chaseCount = cars.filter((c) => isChaseCar(c)).length;
     const grail = cars.reduce<CarModel | null>(
       (best, cur) =>
         !best || cur.estimatedCardedPrice > best.estimatedCardedPrice
@@ -61,11 +164,7 @@ export function SeriesGuideClient({
     const q = query.trim().toLowerCase();
     return cars.filter((car) => {
       if (selectedYear !== 'all' && car.year !== selectedYear) return false;
-      if (
-        variant === 'car-culture' &&
-        chaseOnly &&
-        !car.caseLetter.toLowerCase().includes('chase')
-      ) {
+      if (cfg.showChaseFilter && chaseOnly && !isChaseCar(car)) {
         return false;
       }
       if (!q) return true;
@@ -73,7 +172,7 @@ export function SeriesGuideClient({
         .toLowerCase()
         .includes(q);
     });
-  }, [cars, selectedYear, chaseOnly, query, variant]);
+  }, [cars, selectedYear, chaseOnly, query, cfg.showChaseFilter]);
 
   const groupedByYear = useMemo(() => {
     const map = new Map<number, CarModel[]>();
@@ -85,9 +184,6 @@ export function SeriesGuideClient({
     return Array.from(map.entries()).sort((a, b) => b[0] - a[0]);
   }, [filtered]);
 
-  const isRlc = variant === 'rlc';
-  const Icon = isRlc ? Crown : Sparkles;
-
   return (
     <div>
       {/* Hero Banner */}
@@ -95,20 +191,14 @@ export function SeriesGuideClient({
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
           <div className="max-w-3xl">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-black uppercase tracking-wider ${
-                isRlc
-                  ? 'border-rose-400/40 bg-rose-500/15 text-rose-300'
-                  : 'border-sky-400/40 bg-sky-500/15 text-sky-300'
-              }`}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-black uppercase tracking-wider ${cfg.badgeClass}`}
             >
               <Icon className="h-3.5 w-3.5" />
               {badgeLabel}
             </span>
             <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-5xl">
               {titlePrefix}{' '}
-              <span className={isRlc ? 'text-rose-400' : 'text-sky-400'}>
-                {titleHighlight}
-              </span>
+              <span className={cfg.highlightClass}>{titleHighlight}</span>
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-slate-300 sm:text-base">
               {description}
@@ -126,19 +216,15 @@ export function SeriesGuideClient({
             </div>
             <div className="rounded-xl border border-white/10 bg-white/5 p-4">
               <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Combined Carded Value
+                Combined {cfg.sealedLabel} Value
               </p>
-              <p
-                className={`tabular-nums mt-1 text-2xl font-black ${
-                  isRlc ? 'text-rose-400' : 'text-sky-400'
-                }`}
-              >
+              <p className={`tabular-nums mt-1 text-2xl font-black ${cfg.valueClass}`}>
                 {formatUSD(totals.totalCarded)}
               </p>
             </div>
             <div className="rounded-xl border border-white/10 bg-white/5 p-4">
               <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                {isRlc ? 'Average RLC (Carded)' : '0/5 Chase Releases'}
+                {cfg.thirdMetricLabel}
               </p>
               <p className="tabular-nums mt-1 text-2xl font-black text-white">
                 {isRlc ? formatUSD(totals.avgCarded) : totals.chaseCount}
@@ -159,7 +245,7 @@ export function SeriesGuideClient({
                   href={`/cars/${totals.grail.slug}`}
                   className="mt-0.5 block truncate text-xs font-semibold text-amber-200 hover:underline"
                 >
-                  {totals.grail.year} {totals.grail.modelName}
+                  {totals.grail.toyNumber} · {totals.grail.modelName}
                 </Link>
               ) : null}
             </div>
@@ -189,16 +275,14 @@ export function SeriesGuideClient({
                 onClick={() => setSelectedYear(year)}
                 className={`tabular-nums rounded-full px-3.5 py-2 text-xs font-bold transition-colors sm:text-sm ${
                   selectedYear === year
-                    ? isRlc
-                      ? 'bg-rose-600 text-white'
-                      : 'bg-sky-600 text-white'
+                    ? cfg.activePillClass
                     : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
                 }`}
               >
                 {year}
               </button>
             ))}
-            {variant === 'car-culture' ? (
+            {cfg.showChaseFilter && totals.chaseCount > 0 ? (
               <button
                 type="button"
                 onClick={() => setChaseOnly((prev) => !prev)}
@@ -208,7 +292,7 @@ export function SeriesGuideClient({
                     : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
                 }`}
               >
-                0/5 Chases Only ({totals.chaseCount})
+                {cfg.chaseButtonLabel} ({totals.chaseCount})
               </button>
             ) : null}
           </div>
@@ -219,7 +303,7 @@ export function SeriesGuideClient({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={`Filter ${isRlc ? 'RLC' : 'Premium'} by name or code...`}
+              placeholder={cfg.placeholder}
               className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-9 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-400/30"
             />
             {query ? (
@@ -273,20 +357,13 @@ export function SeriesGuideClient({
                   <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-slate-900 px-5 py-4 text-white sm:px-6">
                     <div className="flex items-center gap-3">
                       <span
-                        className={`tabular-nums rounded-lg px-3 py-1 text-lg font-black ${
-                          isRlc
-                            ? 'bg-rose-600 text-white'
-                            : 'bg-sky-500 text-white'
-                        }`}
+                        className={`tabular-nums rounded-lg px-3 py-1 text-lg font-black ${cfg.yearBadgeClass}`}
                       >
                         {year}
                       </span>
                       <div>
                         <h2 className="text-base font-black sm:text-lg">
-                          {year}{' '}
-                          {isRlc
-                            ? 'RLC Exclusives'
-                            : 'Car Culture & Premium Releases'}
+                          {year} {cfg.yearGroupSuffix}
                         </h2>
                         <p className="text-xs text-slate-400">
                           {group.length} indexed{' '}
@@ -306,7 +383,7 @@ export function SeriesGuideClient({
                       </div>
                       <div className="border-l border-white/15 pl-5">
                         <p className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
-                          Year Carded Total
+                          Year {cfg.sealedLabel} Total
                         </p>
                         <p className="tabular-nums text-lg font-black text-amber-400 sm:text-xl">
                           {formatUSD(yearCardedTotal)}
@@ -320,10 +397,12 @@ export function SeriesGuideClient({
                       <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                         <tr>
                           <th className="px-5 py-3">Model / Finish</th>
-                          <th className="px-4 py-3">Set / Mix</th>
-                          <th className="px-4 py-3">Toy #</th>
+                          <th className="px-4 py-3">{cfg.editionHeader}</th>
+                          <th className="px-4 py-3">{cfg.skuHeader}</th>
                           <th className="px-4 py-3 text-right">Loose</th>
-                          <th className="px-4 py-3 text-right">Carded</th>
+                          <th className="px-4 py-3 text-right">
+                            {cfg.sealedLabel}
+                          </th>
                           <th className="px-4 py-3 text-center">30d Trend</th>
                           <th className="px-5 py-3 text-right">Actions</th>
                         </tr>
@@ -357,7 +436,7 @@ export function SeriesGuideClient({
                             <td className="whitespace-nowrap px-4 py-3.5">
                               <span
                                 className={`rounded px-2 py-0.5 text-xs font-bold ${
-                                  car.caseLetter.toLowerCase().includes('chase')
+                                  isChaseCar(car)
                                     ? 'bg-slate-950 text-amber-300'
                                     : 'bg-slate-100 text-slate-800'
                                 }`}

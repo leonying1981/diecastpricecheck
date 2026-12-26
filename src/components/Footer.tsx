@@ -101,6 +101,22 @@ export function Footer() {
               </li>
               <li>
                 <Link
+                  href="/kaido-house-price-guide"
+                  className="text-slate-300 transition-colors hover:text-emerald-300"
+                >
+                  Kaido House x Mini GT Price Guide
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/mini-gt-price-guide"
+                  className="text-slate-300 transition-colors hover:text-indigo-300"
+                >
+                  Mini GT 1:64 &amp; Mijo Chase Guide
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/collector-gear"
                   className="text-slate-300 transition-colors hover:text-emerald-300"
                 >

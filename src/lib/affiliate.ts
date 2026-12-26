@@ -63,7 +63,9 @@ export function buildProtectorAmazonUrl(series: CarSeries): string {
   const query =
     series === 'STH'
       ? 'Hot Wheels mainline protector pack UV clamshell 10 pack'
-      : 'Hot Wheels Car Culture Premium clamshell protector 10 pack';
+      : series === 'Kaido House' || series === 'Mini GT'
+        ? 'Mini GT Kaido House 1/64 clear plastic box protector case 10 pack'
+        : 'Hot Wheels Car Culture Premium clamshell protector 10 pack';
   return buildAmazonSearchUrl(query);
 }
 

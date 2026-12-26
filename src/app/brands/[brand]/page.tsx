@@ -23,8 +23,22 @@ export async function generateMetadata({
   const data = getCarsByBrandSlug(slug);
   if (!data) return {};
 
-  const title = `Hot Wheels ${data.brand} Price Guide — STH, RLC & Chase Values | DiecastPriceCheck`;
-  const description = `Compare 2020–2026 market values for ${data.cars.length} collectible Hot Wheels ${data.brand} releases across Super Treasure Hunts (STH), RLC exclusives, and Car Culture Chase 0/5 models.`;
+  const hasHotWheels = data.cars.some(
+    (c) => c.series === 'STH' || c.series === 'RLC' || c.series === 'Car Culture'
+  );
+  const hasBoxed = data.cars.some(
+    (c) => c.series === 'Kaido House' || c.series === 'Mini GT'
+  );
+
+  const title = hasHotWheels
+    ? hasBoxed
+      ? `Hot Wheels ${data.brand} Price Guide — STH, RLC, Kaido House & Mini GT | DiecastPriceCheck`
+      : `Hot Wheels ${data.brand} Price Guide — STH, RLC & Chase Values | DiecastPriceCheck`
+    : `1:64 ${data.brand} Diecast Price Guide — Mini GT & Kaido House Values | DiecastPriceCheck`;
+
+  const description = hasHotWheels
+    ? `Compare 2020–2027 market values for ${data.cars.length} collectible ${data.brand} 1:64 releases across Hot Wheels STH, RLC, Car Culture Chase 0/5${hasBoxed ? ', Kaido House, and Mini GT' : ''}.`
+    : `Compare market values for ${data.cars.length} collectible 1:64 ${data.brand} diecast models from Mini GT and Kaido House including Raw Chases and sealed boxes.`;
 
   return {
     title,
@@ -34,6 +48,14 @@ export async function generateMetadata({
       url: `${SITE_URL}/brands/${slug}`,
       title,
       description,
+      images: [
+        {
+          url: `${SITE_URL}/og-image.png`,
+          width: 1200,
+          height: 630,
+          alt: `${data.brand} 1:64 Diecast Price Guide`,
+        },
+      ],
     },
   };
 }
@@ -52,6 +74,16 @@ export default async function BrandHubPage({
   const sthCount = cars.filter((c) => c.series === 'STH').length;
   const rlcCount = cars.filter((c) => c.series === 'RLC').length;
   const ccCount = cars.filter((c) => c.series === 'Car Culture').length;
+  const kaidoCount = cars.filter((c) => c.series === 'Kaido House').length;
+  const miniGtCount = cars.filter((c) => c.series === 'Mini GT').length;
+  const hasHotWheels = sthCount + rlcCount + ccCount > 0;
+  const breakdownParts = [
+    sthCount > 0 ? `Super Treasure Hunts (${sthCount})` : null,
+    rlcCount > 0 ? `RLC (${rlcCount})` : null,
+    ccCount > 0 ? `Car Culture / Chase (${ccCount})` : null,
+    kaidoCount > 0 ? `Kaido House (${kaidoCount})` : null,
+    miniGtCount > 0 ? `Mini GT (${miniGtCount})` : null,
+  ].filter(Boolean);
   const topCar = cars[0];
   const otherBrands = getAllBrands()
     .filter((b) => b.slug !== slug)
@@ -92,13 +124,12 @@ export default async function BrandHubPage({
           </nav>
 
           <h1 className="text-3xl font-black tracking-tight sm:text-5xl">
-            Hot Wheels <span className="text-amber-400">{brand}</span> Price
-            Guide
+            {hasHotWheels ? 'Hot Wheels ' : '1:64 '}
+            <span className="text-amber-400">{brand}</span> Price Guide
           </h1>
           <p className="mt-2.5 max-w-2xl text-sm text-slate-300 sm:text-base">
-            All {cars.length} indexed {brand} 1:64 collector models across Super
-            Treasure Hunts ({sthCount}), RLC exclusives ({rlcCount}), and Car
-            Culture / Chase ({ccCount}).
+            All {cars.length} indexed {brand} 1:64 collector models across{' '}
+            {breakdownParts.join(', ')}.
           </p>
 
           <div className="mt-7 grid gap-3 sm:grid-cols-3">

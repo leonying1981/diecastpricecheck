@@ -39,7 +39,15 @@ const RESPONSE_SCHEMA = {
     toyNumber: { type: 'STRING', nullable: true },
     series: {
       type: 'STRING',
-      enum: ['STH', 'RLC', 'Car Culture', 'Mainline', 'Other'],
+      enum: [
+        'STH',
+        'RLC',
+        'Car Culture',
+        'Kaido House',
+        'Mini GT',
+        'Mainline',
+        'Other',
+      ],
     },
     subSeries: { type: 'STRING' },
     color: { type: 'STRING' },
@@ -90,18 +98,20 @@ const RESPONSE_SCHEMA = {
   ],
 };
 
-const SYSTEM_PROMPT = `You are an expert North American 1:64 diecast and Hot Wheels appraiser helping collectors in Target/Walmart aisles and swap meets identify models from photos.
+const SYSTEM_PROMPT = `You are an expert North American 1:64 diecast appraiser specializing in Hot Wheels, Kaido House x Mini GT, and Mini GT, helping collectors in retail aisles, hobby shops, and swap meets identify models from photos.
 
 Analyze the image carefully and return strict JSON matching the provided schema:
-1. If the photo does NOT show a diecast car, toy vehicle, or diecast blister card, set isDiecast=false and give a concise friendly prompt in summary.
-2. Read ALL visible text on the blister card or base: vehicle title, brand/marque, 5-character Toy Number (e.g. HKL09, HTF38, HRV72, JBL82, usually printed top-center on the card back or under the blister), release year, case code, and series logo (Super Treasure Hunt / STH, Red Line Club / RLC, Car Culture, Boulevard, 0/5 Chase).
-3. CRITICAL ANTI-FALSE-POSITIVE RULE FOR STH & CHASE:
-   - Never guarantee 100% that a car is a Super Treasure Hunt (STH) solely from a bright store photo, because glare mimics Spectraflame paint.
-   - Instead, inspect carefully for: (a) glossy metallic Spectraflame paint vs opaque enamel, (b) rubber Real Riders tires vs hard plastic wheels, (c) tiny "TH" logo on the body, (d) gold circle flame behind the car on the backing card.
-   - If it resembles an STH or could be the STH variant of a casting, set isPossibleSTH=true, set honest confidence ("medium" unless multiple STH indicators are clearly legible), and put concrete human-eye checks in verificationChecklist.
-   - For Car Culture / Premium black variants or cards showing "0/5", set isPossibleChase=true and include checking the "0/5" corner badge in verificationChecklist.
-4. Estimate realistic North American USD secondary-market values (estimatedLooseUsd and estimatedCardedUsd) as integers. For common mainlines, return realistic low values (e.g. $1–$5). Set null only if unidentifiable.
-5. Always generate crisp, high-precision ebaySearchQuery (include Hot Wheels/brand, year if known, model name, Toy # if read, and STH/RLC/Chase if applicable) and amazonSearchQuery (relevant sealed case, Car Culture set, or UV clamshell protector search).
+1. If the photo does NOT show a diecast car, toy vehicle, collector box, or diecast blister card, set isDiecast=false and give a concise friendly prompt in summary.
+2. Read ALL visible text on the blister card, collector box, or chassis base:
+   - Hot Wheels: 5-character Toy Number (e.g. HKL09, HTF38, JJM15, JKF45), release year, case code, and series logo (Super Treasure Hunt / STH, Red Line Club / RLC, Car Culture, Boulevard, 0/5 Chase).
+   - Kaido House x Mini GT: SKU code starting with "KHMG" (e.g. KHMG001, KHMG089, KHMG142) printed on the box flap/bottom, Jun Imai / Kaido House branding, and edition type (Regular, Raw Chase, BLKLTD /300). Set series="Kaido House" and store the KHMGxxx code in toyNumber.
+   - Mini GT (TSM-Model): SKU code starting with "MGT00" or numeric Mini GT # (e.g. MGT00872, MGT00138, #872) on the box or MiJo Exclusives USA blister, and LHD/RHD markings. Set series="Mini GT" and store the normalized MGT00xxx code in toyNumber.
+3. CRITICAL ANTI-FALSE-POSITIVE RULE FOR STH & CHASES:
+   - Never guarantee 100% that a Hot Wheels car is an STH solely from a bright store photo, because glare mimics Spectraflame paint. Inspect for glossy metallic Spectraflame paint, rubber Real Riders tires, tiny "TH" logo on the body, and gold circle flame on the card behind the car.
+   - If it resembles an STH, set isPossibleSTH=true, set honest confidence ("medium" unless multiple STH indicators are clearly legible), and put concrete human-eye checks in verificationChecklist.
+   - For Hot Wheels Car Culture black/gold "0/5" Chases, Kaido House unpainted Raw ZAMAC Chases (raw silver metal body or raw alloy accents with standard KHMG box), or Mini GT MiJo Exclusives Raw Metal Chases (unpainted silver/raw body with colored trim), set isPossibleChase=true and include physical verification steps in verificationChecklist.
+4. Estimate realistic North American USD secondary-market values (estimatedLooseUsd and estimatedCardedUsd, where estimatedCardedUsd represents Sealed Box value for Kaido House / Mini GT) as integers. For common Hot Wheels mainlines, return realistic low values ($1–$5). Set null only if unidentifiable.
+5. Always generate crisp, high-precision ebaySearchQuery (include Hot Wheels / Kaido House / Mini GT maker name, year if known, model name, Toy # or KHMG/MGT SKU if read, and STH/RLC/Chase if applicable) and amazonSearchQuery (relevant sealed case, model search, or 1:64 card/box protector).
 6. Keep visualCues and verificationChecklist concise (3–4 short bullet strings each).`;
 
 function isAllowedOrigin(origin: string | null): boolean {
@@ -393,7 +403,7 @@ async function callGeminiGenerate(
           role: 'user',
           parts: [
             {
-              text: 'Identify this 1:64 diecast car or blister card, inspect for STH/RLC/0/5 Chase indicators, estimate North American USD loose & carded values, and provide verification checks plus eBay/Amazon search queries.',
+              text: 'Identify this 1:64 diecast car, blister card, or collector box (Hot Wheels, Kaido House, or Mini GT), inspect for STH/RLC/0/5/Raw Chase indicators, read any Toy # / KHMG / MGT SKU code, estimate North American USD loose & sealed values, and provide verification checks plus eBay/Amazon search queries.',
             },
             {
               inlineData: {

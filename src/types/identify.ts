@@ -2,6 +2,8 @@ export type IdentifiedSeries =
   | 'STH'
   | 'RLC'
   | 'Car Culture'
+  | 'Kaido House'
+  | 'Mini GT'
   | 'Mainline'
   | 'Other';
 

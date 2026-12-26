@@ -1,4 +1,9 @@
-export type CarSeries = 'STH' | 'RLC' | 'Car Culture';
+export type CarSeries =
+  | 'STH'
+  | 'RLC'
+  | 'Car Culture'
+  | 'Kaido House'
+  | 'Mini GT';
 
 export type RarityTier =
   | 'Grail'

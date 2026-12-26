@@ -16,11 +16,14 @@ import {
   formatUSD,
   getAllCars,
   getCarBySlug,
+  getCarMaker,
   getCarSeoDescription,
   getCarSeoTitle,
+  getPackagingLabels,
   getProtectorGradePrice,
   getRelatedCars,
   getSeriesFullName,
+  isBoxedDiecast,
   SITE_URL,
 } from '@/lib/cars';
 import {
@@ -93,6 +96,9 @@ export default async function CarDetailPage({
   const protectorPrice = getProtectorGradePrice(car);
   const relatedCars = getRelatedCars(car, 6);
   const seriesFullName = getSeriesFullName(car.series);
+  const maker = getCarMaker(car.series);
+  const pkg = getPackagingLabels(car.series);
+  const boxed = isBoxedDiecast(car.series);
 
   const ebayActiveUrl = buildEbayActiveUrl(
     car.ebaySearchQuery,
@@ -105,8 +111,9 @@ export default async function CarDetailPage({
   const amazonCaseUrl = buildAmazonSearchUrl(car.amazonSearchQuery);
   const protectorAmazonUrl = buildProtectorAmazonUrl(car.series);
 
-  const protectorLabel =
-    car.series === 'STH'
+  const protectorLabel = boxed
+    ? 'Clear 1:64 Plastic Box Protectors for Mini GT & Kaido House (10-Pack)'
+    : car.series === 'STH'
       ? 'Mainline Card UV Clamshell Protectors (10-Pack)'
       : 'Car Culture / RLC Wide UV Clamshell Protectors (10-Pack)';
 
@@ -135,16 +142,30 @@ export default async function CarDetailPage({
             path: '/rlc-price-guide',
             url: `${SITE_URL}/rlc-price-guide`,
           }
-        : {
-            name: 'Car Culture & Chase Guide',
-            path: '/car-culture-chase-price-guide',
-            url: `${SITE_URL}/car-culture-chase-price-guide`,
-          };
+        : car.series === 'Kaido House'
+          ? {
+              name: 'Kaido House Price Guide',
+              path: '/kaido-house-price-guide',
+              url: `${SITE_URL}/kaido-house-price-guide`,
+            }
+          : car.series === 'Mini GT'
+            ? {
+                name: 'Mini GT Price Guide',
+                path: '/mini-gt-price-guide',
+                url: `${SITE_URL}/mini-gt-price-guide`,
+              }
+            : {
+                name: 'Car Culture & Chase Guide',
+                path: '/car-culture-chase-price-guide',
+                url: `${SITE_URL}/car-culture-chase-price-guide`,
+              };
 
   const productJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
-    name: `${car.year} Hot Wheels ${seriesFullName} ${car.modelName}`,
+    name: boxed
+      ? `${car.year} ${maker} ${car.modelName} (${car.toyNumber})`
+      : `${car.year} Hot Wheels ${seriesFullName} ${car.modelName}`,
     image: [`${SITE_URL}/og-image.png`],
     sku: car.toyNumber,
     mpn: car.toyNumber,
@@ -236,16 +257,19 @@ export default async function CarDetailPage({
                     {car.rarityTier}
                   </span>
                   <span className="font-mono rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700">
-                    Toy #{car.toyNumber}
+                    {boxed ? `SKU ${car.toyNumber}` : `Toy #${car.toyNumber}`}
                   </span>
                   <PriceTrendBadge trend={car.priceTrend30d} suffix="30d" />
                 </div>
 
                 <h1 className="mt-4 text-2xl font-black tracking-tight text-slate-950 sm:text-4xl">
-                  {car.year} Hot Wheels {car.modelName}
+                  {boxed
+                    ? `${maker} ${car.modelName}`
+                    : `${car.year} Hot Wheels ${car.modelName}`}
                 </h1>
                 <p className="mt-2 text-sm font-medium text-slate-600 sm:text-base">
-                  {seriesFullName} • {car.color} • Case {car.caseLetter}
+                  {seriesFullName} • {car.color} • {pkg.editionPrefix}
+                  {car.caseLetter}
                 </p>
 
                 <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -274,11 +298,11 @@ export default async function CarDetailPage({
 
               <dl className="grid divide-y divide-slate-100 sm:grid-cols-2 sm:divide-y-0">
                 {[
-                  ['Toy Number', car.toyNumber],
+                  [pkg.skuLabel, car.toyNumber],
                   ['Release Year', String(car.year)],
                   ['Brand / Marque', car.brand],
                   ['Series / Line', `${car.series} — ${car.subSeries}`],
-                  ['Case / Mix Letter', `Case ${car.caseLetter}`],
+                  [pkg.editionLabel, `${pkg.editionPrefix}${car.caseLetter}`],
                   ['Rarity Tier', car.rarityTier],
                   ['Paint / Finish', car.color],
                   ['Wheel Type', car.wheelType],
@@ -351,7 +375,9 @@ export default async function CarDetailPage({
                       Loose Value
                     </p>
                     <p className="text-xs text-slate-500">
-                      Unboxed, mint paint, no card
+                      {boxed
+                        ? 'Opened / out of box, mint paint'
+                        : 'Unboxed, mint paint, no card'}
                     </p>
                   </div>
                   <p className="tabular-nums text-2xl font-black text-slate-700">
@@ -365,10 +391,12 @@ export default async function CarDetailPage({
                       Benchmark
                     </span>
                     <p className="mt-1 text-sm font-extrabold text-slate-950">
-                      Mint Carded Value
+                      {pkg.sealedLong}
                     </p>
                     <p className="text-xs text-slate-600">
-                      Factory sealed, sharp corners
+                      {boxed
+                        ? 'Factory cellophane / unopened box'
+                        : 'Factory sealed, sharp corners'}
                     </p>
                   </div>
                   <p className="tabular-nums text-3xl font-black text-slate-950">
@@ -379,10 +407,12 @@ export default async function CarDetailPage({
                 <div className="flex items-center justify-between px-5 py-4 sm:px-6">
                   <div>
                     <p className="text-sm font-extrabold text-slate-900">
-                      Protector Grade
+                      {pkg.topGrade}
                     </p>
                     <p className="text-xs text-slate-500">
-                      Gem-mint carded + UV clamshell (+15%)
+                      {boxed
+                        ? 'Pristine box + clear protector (+15%)'
+                        : 'Gem-mint carded + UV clamshell (+15%)'}
                     </p>
                   </div>
                   <p className="tabular-nums text-2xl font-black text-emerald-700">
@@ -406,7 +436,7 @@ export default async function CarDetailPage({
               </h2>
               <p className="mt-1 text-xs leading-relaxed text-slate-500">
                 Direct search links pre-filled with the exact casting name,
-                year, and toy number.
+                year, and {boxed ? 'SKU number' : 'toy number'}.
               </p>
 
               <div className="mt-4 space-y-3">
@@ -433,7 +463,7 @@ export default async function CarDetailPage({
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
 
-                {/* Secondary Amazon Case CTA */}
+                {/* Secondary Amazon CTA */}
                 <a
                   href={amazonCaseUrl}
                   target="_blank"
@@ -441,7 +471,11 @@ export default async function CarDetailPage({
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#ff9900] px-5 py-3.5 text-sm font-extrabold text-slate-950 shadow-sm transition-all hover:bg-[#e68a00] active:scale-[0.99]"
                 >
                   <Package className="h-4 w-4" />
-                  <span>Shop Sealed Cases &amp; Sets on Amazon</span>
+                  <span>
+                    {boxed
+                      ? `Shop ${maker} Models on Amazon`
+                      : 'Shop Sealed Cases & Sets on Amazon'}
+                  </span>
                   <ExternalLink className="h-4 w-4 opacity-80" />
                 </a>
               </div>
@@ -463,11 +497,15 @@ export default async function CarDetailPage({
                     Preservation Upgrade
                   </span>
                   <h3 className="mt-1.5 text-sm font-extrabold leading-snug text-slate-950 sm:text-base">
-                    Protect This Card: UV Clamshell Protectors (10-Pack)
+                    {boxed
+                      ? 'Protect This Box: 1:64 Clear Box Protectors (10-Pack)'
+                      : 'Protect This Card: UV Clamshell Protectors (10-Pack)'}
                   </h3>
                   <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                    {protectorLabel}. Prevent soft corners, J-hook tears, and
-                    sun fading to preserve up to +15% Protector Grade value.
+                    {protectorLabel}.{' '}
+                    {boxed
+                      ? 'Prevent corner dings, shelf wear, and dust to preserve up to +15% Mint Box value.'
+                      : 'Prevent soft corners, J-hook tears, and sun fading to preserve up to +15% Protector Grade value.'}
                   </p>
                   <a
                     href={protectorAmazonUrl}

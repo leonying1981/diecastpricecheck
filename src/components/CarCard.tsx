@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import type { CarModel } from '@/types/car';
-import { formatUSD } from '@/lib/cars';
+import { formatUSD, getPackagingLabels } from '@/lib/cars';
 import { CarVisualBadge } from './CarVisualBadge';
 import { PriceTrendBadge } from './PriceTrendBadge';
 import { AddToGarageButton } from './AddToGarageButton';
@@ -19,6 +19,7 @@ const RARITY_STYLES: Record<CarModel['rarityTier'], string> = {
 };
 
 export function CarCard({ car }: CarCardProps) {
+  const pkg = getPackagingLabels(car.series);
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md">
       <Link href={`/cars/${car.slug}`} className="block focus:outline-none">
@@ -60,7 +61,7 @@ export function CarCard({ car }: CarCardProps) {
           </div>
           <div className="border-l border-slate-200 pl-2.5">
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-              Mint Carded
+              {pkg.sealedShort}
             </p>
             <p className="tabular-nums mt-0.5 text-lg font-black text-slate-950">
               {formatUSD(car.estimatedCardedPrice)}

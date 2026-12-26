@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Camera, Crown, Flame, Gauge, Sparkles, Warehouse } from 'lucide-react';
+import { Award, Camera, Crown, Flame, Gauge, Sparkles, Warehouse } from 'lucide-react';
 import { useGarage } from '@/lib/garage';
 
 export function Header() {
@@ -11,9 +11,14 @@ export function Header() {
 
   const isHome = pathname === '/';
   const isScan = pathname?.startsWith('/scan');
-  const isSth = pathname?.startsWith('/sth-price-guide');
+  const isSth =
+    pathname?.startsWith('/sth-price-guide') ||
+    pathname?.startsWith('/2026-sth-price-guide') ||
+    pathname?.startsWith('/2027-sth-price-guide');
   const isRlc = pathname?.startsWith('/rlc-price-guide');
   const isChase = pathname?.startsWith('/car-culture-chase-price-guide');
+  const isKaido = pathname?.startsWith('/kaido-house-price-guide');
+  const isMiniGt = pathname?.startsWith('/mini-gt-price-guide');
   const isGarage = pathname?.startsWith('/my-garage');
 
   return (
@@ -60,37 +65,36 @@ export function Header() {
         {/* Tablet & Desktop Single-Row Navigation (md+) */}
         <nav
           aria-label="Primary navigation"
-          className="hidden items-center gap-1 md:flex lg:gap-2"
+          className="hidden items-center gap-1 md:flex lg:gap-1.5"
         >
           <Link
             href="/"
-            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors lg:px-3.5 lg:text-sm ${
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2 text-xs font-semibold transition-colors lg:px-3 lg:text-sm ${
               isHome
                 ? 'bg-white/15 text-white'
                 : 'text-slate-300 hover:bg-white/10 hover:text-white'
             }`}
           >
             <Gauge className="h-4 w-4" />
-            <span className="hidden lg:inline">Price Guide</span>
-            <span className="lg:hidden">Guide</span>
+            <span className="hidden xl:inline">Price Guide</span>
+            <span className="xl:hidden">Guide</span>
           </Link>
 
           <Link
             href="/scan"
-            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors lg:px-3.5 lg:text-sm ${
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2 text-xs font-semibold transition-colors lg:px-3 lg:text-sm ${
               isScan
                 ? 'bg-amber-400/20 text-amber-300 ring-1 ring-amber-400/40'
                 : 'text-slate-300 hover:bg-white/10 hover:text-amber-300'
             }`}
           >
             <Camera className="h-4 w-4 text-amber-400" />
-            <span className="hidden lg:inline">Photo Scan</span>
-            <span className="lg:hidden">Scan</span>
+            <span>Scan</span>
           </Link>
 
           <Link
             href="/sth-price-guide"
-            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors lg:px-3 lg:text-sm ${
+            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-2 text-xs font-semibold transition-colors lg:px-2.5 lg:text-sm ${
               isSth
                 ? 'bg-amber-500/20 text-amber-300 ring-1 ring-amber-400/40'
                 : 'text-slate-300 hover:bg-white/10 hover:text-amber-300'
@@ -102,7 +106,7 @@ export function Header() {
 
           <Link
             href="/rlc-price-guide"
-            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors lg:px-3 lg:text-sm ${
+            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-2 text-xs font-semibold transition-colors lg:px-2.5 lg:text-sm ${
               isRlc
                 ? 'bg-rose-500/20 text-rose-300 ring-1 ring-rose-400/40'
                 : 'text-slate-300 hover:bg-white/10 hover:text-rose-300'
@@ -114,7 +118,7 @@ export function Header() {
 
           <Link
             href="/car-culture-chase-price-guide"
-            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors lg:px-3 lg:text-sm ${
+            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-2 text-xs font-semibold transition-colors lg:px-2.5 lg:text-sm ${
               isChase
                 ? 'bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/40'
                 : 'text-slate-300 hover:bg-white/10 hover:text-sky-300'
@@ -125,16 +129,40 @@ export function Header() {
           </Link>
 
           <Link
+            href="/kaido-house-price-guide"
+            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-2 text-xs font-semibold transition-colors lg:px-2.5 lg:text-sm ${
+              isKaido
+                ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/40'
+                : 'text-slate-300 hover:bg-white/10 hover:text-emerald-300'
+            }`}
+          >
+            <Award className="h-4 w-4 text-emerald-400" />
+            <span>Kaido</span>
+          </Link>
+
+          <Link
+            href="/mini-gt-price-guide"
+            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-2 text-xs font-semibold transition-colors lg:px-2.5 lg:text-sm ${
+              isMiniGt
+                ? 'bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/40'
+                : 'text-slate-300 hover:bg-white/10 hover:text-indigo-300'
+            }`}
+          >
+            <span className="font-black text-indigo-400">M</span>
+            <span>Mini GT</span>
+          </Link>
+
+          <Link
             href="/my-garage"
-            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors lg:px-3.5 lg:text-sm ${
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors lg:px-3 lg:text-sm ${
               isGarage
                 ? 'bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/40'
                 : 'bg-white/10 text-white hover:bg-white/20'
             }`}
           >
             <Warehouse className="h-4 w-4" />
-            <span className="hidden lg:inline">My Garage</span>
-            <span className="lg:hidden">Garage</span>
+            <span className="hidden xl:inline">My Garage</span>
+            <span className="xl:hidden">Garage</span>
             <span className="tabular-nums inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-black leading-none text-slate-950">
               {hydrated ? totalCount : 0}
             </span>
@@ -205,6 +233,29 @@ export function Header() {
         >
           <Sparkles className="h-3.5 w-3.5 text-sky-400" />
           <span>Chase</span>
+        </Link>
+
+        <Link
+          href="/kaido-house-price-guide"
+          className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+            isKaido
+              ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/40'
+              : 'text-slate-300 hover:bg-white/10 hover:text-emerald-300'
+          }`}
+        >
+          <Award className="h-3.5 w-3.5 text-emerald-400" />
+          <span>Kaido House</span>
+        </Link>
+
+        <Link
+          href="/mini-gt-price-guide"
+          className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+            isMiniGt
+              ? 'bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/40'
+              : 'text-slate-300 hover:bg-white/10 hover:text-indigo-300'
+          }`}
+        >
+          <span>Mini GT</span>
         </Link>
       </nav>
     </header>

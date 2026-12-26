@@ -3,7 +3,9 @@
 import { useMemo, useState } from 'react';
 import {
   ArrowDownUp,
+  Award,
   Camera,
+  Gauge,
   Search,
   Sparkles,
   X,
@@ -22,6 +24,8 @@ type FilterTab =
   | 'sth'
   | 'rlc'
   | 'car-culture'
+  | 'kaido-house'
+  | 'mini-gt'
   | 'recent';
 
 type SortKey = 'value-desc' | 'year-desc' | 'trend-desc' | 'name-asc';
@@ -40,11 +44,13 @@ const FILTER_TABS: Array<{
   {
     id: 'sth',
     label: 'STH Price Guide (Super Treasure Hunts)',
-    shortLabel: 'STH Price Guide',
+    shortLabel: 'STH Guide',
     icon: Flame,
   },
   { id: 'rlc', label: 'RLC Exclusives', icon: Crown },
   { id: 'car-culture', label: 'Car Culture & Chase', icon: Sparkles },
+  { id: 'kaido-house', label: 'Kaido House', icon: Award },
+  { id: 'mini-gt', label: 'Mini GT', icon: Gauge },
   { id: 'recent', label: '2026–2027 Releases', icon: Calendar },
 ];
 
@@ -60,6 +66,8 @@ export function PriceGuideClient({ cars }: PriceGuideClientProps) {
       sth: cars.filter((c) => c.series === 'STH').length,
       rlc: cars.filter((c) => c.series === 'RLC').length,
       'car-culture': cars.filter((c) => c.series === 'Car Culture').length,
+      'kaido-house': cars.filter((c) => c.series === 'Kaido House').length,
+      'mini-gt': cars.filter((c) => c.series === 'Mini GT').length,
       recent: cars.filter((c) => c.year >= 2026).length,
     }),
     [cars]
@@ -74,6 +82,9 @@ export function PriceGuideClient({ cars }: PriceGuideClientProps) {
       if (activeTab === 'rlc' && car.series !== 'RLC') return false;
       if (activeTab === 'car-culture' && car.series !== 'Car Culture')
         return false;
+      if (activeTab === 'kaido-house' && car.series !== 'Kaido House')
+        return false;
+      if (activeTab === 'mini-gt' && car.series !== 'Mini GT') return false;
       if (activeTab === 'recent' && car.year < 2026) return false;
 
       if (tokens.length === 0) return true;

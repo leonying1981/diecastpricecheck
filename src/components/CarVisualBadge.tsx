@@ -1,5 +1,6 @@
-import { Flame, Crown, Sparkles } from 'lucide-react';
+import { Award, Crown, Flame, Gauge, Sparkles } from 'lucide-react';
 import type { CarModel } from '@/types/car';
+import { isBoxedDiecast } from '@/lib/cars';
 import { resolvePaintSwatch } from '@/lib/paintSwatch';
 
 interface CarVisualBadgeProps {
@@ -11,7 +12,11 @@ export function CarVisualBadge({ car, size = 'compact' }: CarVisualBadgeProps) {
   const isHero = size === 'hero';
   const swatch = resolvePaintSwatch(car);
   const patternId = `carbon-${car.id.replace(/[^a-zA-Z0-9]/g, '')}-${size}`;
-  const isChase = car.caseLetter.toLowerCase().includes('chase');
+  const isChase =
+    car.caseLetter.toLowerCase().includes('chase') ||
+    car.subSeries.toLowerCase().includes('chase') ||
+    car.modelName.toLowerCase().includes('chase');
+  const boxed = isBoxedDiecast(car.series);
 
   const seriesMeta =
     car.series === 'STH'
@@ -30,25 +35,61 @@ export function CarVisualBadge({ car, size = 'compact' }: CarVisualBadgeProps) {
             icon: Crown,
             subLabel: 'Limited Red Line Club Edition',
           }
-        : isChase
-          ? {
-              badgeBg:
-                'bg-slate-950 text-amber-300 ring-1 ring-amber-400/70',
-              label: '0/5 CHASE',
-              accentRule: 'from-amber-400 via-slate-300 to-slate-700',
-              icon: Sparkles,
-              subLabel: car.subSeries,
-            }
-          : {
-              badgeBg:
-                'bg-slate-950/85 text-white ring-1 ring-white/30',
-              label: car.subSeries.toLowerCase().includes('boulevard')
-                ? 'BOULEVARD'
-                : 'CAR CULTURE',
-              accentRule: 'from-sky-400 via-white/70 to-slate-500',
-              icon: Sparkles,
-              subLabel: car.subSeries,
-            };
+        : car.series === 'Kaido House'
+          ? isChase
+            ? {
+                badgeBg:
+                  'bg-slate-950 text-emerald-300 ring-1 ring-emerald-400/70',
+                label: 'KAIDO RAW CHASE',
+                accentRule: 'from-emerald-400 via-slate-200 to-amber-400',
+                icon: Award,
+                subLabel: 'Kaido House x Mini GT • Raw ZAMAC',
+              }
+            : {
+                badgeBg:
+                  'bg-emerald-600 text-white ring-1 ring-emerald-300/60',
+                label: 'KAIDO HOUSE',
+                accentRule: 'from-emerald-400 via-teal-400 to-amber-400',
+                icon: Award,
+                subLabel: car.subSeries,
+              }
+          : car.series === 'Mini GT'
+            ? isChase
+              ? {
+                  badgeBg:
+                    'bg-slate-950 text-indigo-300 ring-1 ring-indigo-400/70',
+                  label: 'MIJO RAW CHASE',
+                  accentRule: 'from-indigo-400 via-slate-200 to-sky-400',
+                  icon: Gauge,
+                  subLabel: 'Mini GT Mijo Exclusive • Raw Chase',
+                }
+              : {
+                  badgeBg:
+                    'bg-indigo-600 text-white ring-1 ring-indigo-300/60',
+                  label: 'MINI GT 1:64',
+                  accentRule: 'from-indigo-400 via-sky-400 to-purple-500',
+                  icon: Gauge,
+                  subLabel: car.subSeries,
+                }
+            : isChase
+              ? {
+                  badgeBg:
+                    'bg-slate-950 text-amber-300 ring-1 ring-amber-400/70',
+                  label: '0/5 CHASE',
+                  accentRule: 'from-amber-400 via-slate-300 to-slate-700',
+                  icon: Sparkles,
+                  subLabel: car.subSeries,
+                }
+              : {
+                  badgeBg:
+                    'bg-slate-950/85 text-white ring-1 ring-white/30',
+                  label: car.subSeries.toLowerCase().includes('boulevard')
+                    ? 'BOULEVARD'
+                    : 'CAR CULTURE',
+                  accentRule: 'from-sky-400 via-white/70 to-slate-500',
+                  icon: Sparkles,
+                  subLabel: car.subSeries,
+                };
 
   const Icon = seriesMeta.icon;
 
@@ -177,7 +218,7 @@ export function CarVisualBadge({ car, size = 'compact' }: CarVisualBadgeProps) {
               style={{ backgroundColor: swatch.swatchDot }}
             />
             <p className="truncate text-[10px] font-bold uppercase tracking-[0.14em] text-white/85">
-              {car.brand} • Case {car.caseLetter}
+              {car.brand} • {boxed ? car.caseLetter : `Case ${car.caseLetter}`}
             </p>
           </div>
           <p

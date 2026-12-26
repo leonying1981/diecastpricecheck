@@ -26,10 +26,20 @@ const STOP_WORDS = new Set([
   'exclusive',
   'spectraflame',
   'model',
+  'kaido',
+  'house',
+  'mini',
+  'gt',
+  'tsm',
+  'mijo',
 ]);
 
 function normalizeCode(value: string | null | undefined): string {
   return (value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+function stripChaseSuffix(code: string): string {
+  return code.replace(/CHASE$/, '');
 }
 
 function tokenize(value: string): string[] {
@@ -45,16 +55,26 @@ export function matchIdentifiedCar(
   catalog: CarModel[]
 ): CatalogMatchResult {
   const aiToy = normalizeCode(result.toyNumber);
+  const aiToyBase = stripChaseSuffix(aiToy);
   const aiBrand = result.brand.trim().toLowerCase();
   const aiTokens = tokenize(`${result.brand} ${result.modelName} ${result.subSeries}`);
 
   const scored = catalog.map((car) => {
     let score = 0;
 
-    // 1. Exact toy number match is strongest signal
+    // 1. Exact toy number / KHMG / MGT SKU match is strongest signal
     const carToy = normalizeCode(car.toyNumber);
+    const carToyBase = stripChaseSuffix(carToy);
+    const carIsChase = car.caseLetter.toLowerCase().includes('chase');
     if (aiToy && aiToy.length >= 4 && carToy === aiToy) {
       score += 100;
+    } else if (
+      aiToyBase &&
+      aiToyBase.length >= 5 &&
+      carToyBase === aiToyBase &&
+      (result.isPossibleChase === carIsChase || !carIsChase)
+    ) {
+      score += result.isPossibleChase === carIsChase ? 95 : 65;
     }
 
     // 2. Year match
@@ -72,7 +92,7 @@ export function matchIdentifiedCar(
     if (
       (result.series === car.series ||
         (result.isPossibleSTH && car.series === 'STH') ||
-        (result.isPossibleChase && car.caseLetter.toLowerCase().includes('chase'))) &&
+        (result.isPossibleChase && carIsChase)) &&
       result.series !== 'Mainline'
     ) {
       score += 14;

@@ -252,12 +252,25 @@ export function PhotoScanner({ catalog, compact = false }: PhotoScannerProps) {
         : 'bg-slate-200 text-slate-800 border-slate-300';
 
   const exactMatch = matchInfo?.exactMatch ?? null;
+  const isBoxedResult =
+    exactMatch?.series === 'Kaido House' ||
+    exactMatch?.series === 'Mini GT' ||
+    result?.series === 'Kaido House' ||
+    result?.series === 'Mini GT';
+  const fallbackMaker =
+    result?.series === 'Kaido House'
+      ? 'Kaido House'
+      : result?.series === 'Mini GT'
+        ? 'Mini GT'
+        : 'Hot Wheels';
   const ebayQuery = exactMatch
     ? exactMatch.ebaySearchQuery
-    : result?.ebaySearchQuery || `${result?.year ?? ''} Hot Wheels ${result?.modelName ?? ''}`.trim();
+    : result?.ebaySearchQuery ||
+      `${result?.year ?? ''} ${fallbackMaker} ${result?.modelName ?? ''}`.trim();
   const amazonQuery = exactMatch
     ? exactMatch.amazonSearchQuery
-    : result?.amazonSearchQuery || `Hot Wheels ${result?.modelName ?? 'diecast'} protector case`;
+    : result?.amazonSearchQuery ||
+      `${fallbackMaker} ${result?.modelName ?? '1:64 diecast'} protector`;
 
   return (
     <div className={compact ? 'space-y-4' : 'space-y-6'}>
@@ -304,15 +317,23 @@ export function PhotoScanner({ catalog, compact = false }: PhotoScannerProps) {
           <Camera className="h-7 w-7" />
         </div>
         <h3 className="mt-4 text-lg font-black text-slate-950 sm:text-xl">
-          Snap a Hot Wheels Card or Loose Car
+          Snap a Hot Wheels Card, Mini GT / Kaido House Box, or Loose Car
         </h3>
         <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-600 sm:text-sm">
-          <strong>Tip:</strong> Frame the front of the blister card or the
-          5-character <strong>Toy #</strong> at the top of the card back (e.g.{' '}
+          <strong>Tip:</strong> Frame the front of the blister/box or SKU code
+          (e.g.{' '}
           <code className="rounded bg-slate-200 px-1 py-0.5 font-mono text-[11px]">
             HKL09
           </code>
-          ) for best accuracy.
+          ,{' '}
+          <code className="rounded bg-slate-200 px-1 py-0.5 font-mono text-[11px]">
+            KHMG089
+          </code>
+          , or{' '}
+          <code className="rounded bg-slate-200 px-1 py-0.5 font-mono text-[11px]">
+            MGT00872
+          </code>
+          ) for instant catalog matching.
         </p>
 
         <div className="mt-5 flex flex-col justify-center gap-2.5 sm:flex-row">
@@ -480,10 +501,15 @@ export function PhotoScanner({ catalog, compact = false }: PhotoScannerProps) {
                       <strong>
                         {result.isPossibleSTH
                           ? 'Possible Super Treasure Hunt (STH) Detected!'
-                          : 'Possible 0/5 Car Culture Chase Detected!'}
+                          : result.series === 'Kaido House'
+                            ? 'Possible Kaido House Raw ZAMAC Chase Detected!'
+                            : result.series === 'Mini GT'
+                              ? 'Possible Mini GT MiJo Raw Metal Chase Detected!'
+                              : 'Possible 0/5 Car Culture Chase Detected!'}
                       </strong>{' '}
-                      Store lighting can mimic Spectraflame paint. Always verify
-                      with the physical checklist below before buying.
+                      {isBoxedResult
+                        ? 'Lighting can make silver paint look like bare metal. Always verify raw ZAMAC finish and box SKU with the checklist below.'
+                        : 'Store lighting can mimic Spectraflame paint. Always verify with the physical checklist below before buying.'}
                     </div>
                   </div>
                 ) : null}
@@ -514,7 +540,7 @@ export function PhotoScanner({ catalog, compact = false }: PhotoScannerProps) {
                       </div>
                       <div className="border-x border-slate-200">
                         <p className="text-[10px] font-bold uppercase text-amber-700">
-                          Carded
+                          {isBoxedResult ? 'Sealed Box' : 'Carded'}
                         </p>
                         <p className="tabular-nums mt-0.5 text-lg font-black text-slate-950 sm:text-xl">
                           {formatUSD(exactMatch.estimatedCardedPrice)}
@@ -522,7 +548,7 @@ export function PhotoScanner({ catalog, compact = false }: PhotoScannerProps) {
                       </div>
                       <div>
                         <p className="text-[10px] font-bold uppercase text-emerald-700">
-                          Protector
+                          {isBoxedResult ? 'Mint Box' : 'Protector'}
                         </p>
                         <p className="tabular-nums mt-0.5 text-lg font-black text-emerald-700 sm:text-xl">
                           {formatUSD(getProtectorGradePrice(exactMatch))}
@@ -579,7 +605,7 @@ export function PhotoScanner({ catalog, compact = false }: PhotoScannerProps) {
                     </div>
                     <div className="border-l border-slate-200">
                       <p className="text-[10px] font-bold uppercase text-amber-700">
-                        Est. Carded
+                        {isBoxedResult ? 'Est. Sealed Box' : 'Est. Carded'}
                       </p>
                       <p className="tabular-nums mt-0.5 text-xl font-black text-slate-950">
                         {typeof result.estimatedCardedUsd === 'number'
@@ -625,21 +651,33 @@ export function PhotoScanner({ catalog, compact = false }: PhotoScannerProps) {
                   className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#ff9900] px-4 py-3 text-xs font-extrabold text-slate-950 hover:bg-[#e68a00]"
                 >
                   <Package className="h-4 w-4" />
-                  Shop Cases &amp; Sets on Amazon
+                  {isBoxedResult
+                    ? `Shop ${fallbackMaker} on Amazon`
+                    : 'Shop Cases & Sets on Amazon'}
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
                 <a
                   href={buildProtectorAmazonUrl(
-                    exactMatch?.series === 'STH' || result.series === 'STH' || result.series === 'Mainline'
-                      ? 'STH'
-                      : 'Car Culture'
+                    exactMatch?.series === 'Kaido House' ||
+                      result.series === 'Kaido House'
+                      ? 'Kaido House'
+                      : exactMatch?.series === 'Mini GT' ||
+                          result.series === 'Mini GT'
+                        ? 'Mini GT'
+                        : exactMatch?.series === 'STH' ||
+                            result.series === 'STH' ||
+                            result.series === 'Mainline'
+                          ? 'STH'
+                          : 'Car Culture'
                   )}
                   target="_blank"
                   rel="noopener noreferrer sponsored"
                   className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100"
                 >
                   <ShieldCheck className="h-4 w-4" />
-                  UV Clamshell Protectors
+                  {isBoxedResult
+                    ? '1:64 Box Protectors'
+                    : 'UV Clamshell Protectors'}
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               </div>

@@ -52,6 +52,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.94,
     },
     {
+      url: `${SITE_URL}/kaido-house-price-guide`,
+      lastModified,
+      changeFrequency: 'daily',
+      priority: 0.94,
+    },
+    {
+      url: `${SITE_URL}/mini-gt-price-guide`,
+      lastModified,
+      changeFrequency: 'daily',
+      priority: 0.94,
+    },
+    {
       url: `${SITE_URL}/collector-gear`,
       lastModified,
       changeFrequency: 'weekly',
